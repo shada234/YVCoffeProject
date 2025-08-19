@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>תשלום</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ===== Page Layout (Payment) ===== */
+    body.payment-layout {
+      display: flex;             /* Flexbox for vertical layout */
+      flex-direction: column;    /* Column layout */
+      min-height: 100vh;         /* Full viewport height */
+      margin: 0;
+      padding-top: 65px;         /* Space for navbar */
+    }
+
+    .content-wrapper {
+      flex: 1;                   /* Fill available space */
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 20px;
+      background-color: #f9f9f9;
+    }
+
+    .pickup-time-info {
+      font-size: 15px;
+      color: #333;
+      margin-top: 6px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body class="payment-layout">
+  <!-- Navbar placeholder -->
+  <div id="navbar-container"></div>
+
+  <!-- ===== Main Content Wrapper ===== -->
+  <div class="content-wrapper">
+
+    <!-- 🛒 Cart Summary Section -->
+    <div class="cart-summary">
+      <h2>עגלת הקניות שלך 🛒</h2>
+      <ul id="cart-items-list"></ul> <!-- Items from localStorage -->
+      <p id="total-price" class="total-price-container">סך הכל: 0₪</p>
+      <p id="pickup-time-display" class="pickup-time-info"></p>
+    </div>
+
+    <!-- 💳 Payment Form Section -->
+    <div class="payment-container">
+      <div class="payment-header">
+        <h1>תשלום</h1>
+      </div>
+
+      <!-- Credit Card Input Fields -->
+      <div id="credit-card-fields">
+        <label for="cardholder-name">:שם בעל הכרטיס</label>
+        <input type="text" id="cardholder-name" placeholder="הכנס שם בעל הכרטיס">
+
+        <label for="id-number">:תעודת זהות</label>
+        <input type="text" id="id-number" placeholder="123456789" maxlength="9" inputmode="numeric" pattern="[0-9]*" oninput="validateNumbers(this)">
+
+        <label for="card-number">:מספר כרטיס אשראי</label>
+        <input type="text" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19" inputmode="numeric" pattern="[0-9]*" oninput="validateNumbers(this)">
+
+        <div class="expiry-cvv-container">
+          <div>
+            <label for="expiry-date">:תוקף</label>
+            <input type="text" id="expiry-date" placeholder="MM/YY" maxlength="5" inputmode="numeric" oninput="validateExpiryDate(this)">
+          </div>
+          <div>
+            <label for="cvv">:CVV</label>
+            <input type="text" id="cvv" placeholder="123" maxlength="3" inputmode="numeric" pattern="[0-9]*" oninput="validateNumbers(this)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button id="submit-btn" class="payment-button" onclick="processPayment()">בצע הזמנה</button>
+      <p id="payment-status" class="status-message"></p>
+      <a href="cart.html" class="back-to-cart">חזרה לעגלה</a>
+    </div>
+
+    <!-- ✅ Modal Window (Success Message) -->
+    <div id="modal-payment" class="modal-payment">
+      <div class="modal-content">
+        <h2>תודה על ההזמנה</h2>
+        <p>😊 ההזמנה שלך התקבלה בהצלחה, אנחנו מכינים אותה</p>
+        <button class="modal-button" onclick="closeModalPayment()">חזרה לדף ראשי</button>
+        <button class="modal-button" onclick="viewOrder()">צפייה בהזמנה</button>
+      </div>
+    </div>
+
+    <!-- ===== JavaScript Logic ===== -->
+    <script>
+      /* Show alert and redirect after successful payment */
+      function showPaymentSuccess() {
+        alert("✅ התשלום התקבל בהצלחה");
+        window.location.href = "orders.html";
+      }
+
+      /* Save cafeteria station (key + name) into localStorage */
+      function saveStationToLocal(key){
+        const names = {
+          coffee_bar:"בר קפה", service_bar:"בר שירות",
+          cafeteria_meat:"בשרית", cafeteria_dairy:"חלבית",
+          snack_shop:"חנות חטיפים"
+        };
+        localStorage.setItem("selectedStationKey", key);
+        localStorage.setItem("selectedStationName", names[key]);
+      }
+
+      /* Main Payment Processing Function */
+      function processPayment() {
+        const submitBtn = document.getElementById("submit-btn");
+        submitBtn.disabled = true;
+        submitBtn.innerText = "מעבד...";
+
+        const pickupTime = localStorage.getItem("pickupTime");
+        const station = localStorage.getItem("selectedStationKey");
+        const isLoggedIn = localStorage.getItem("userLoggedIn");
+
+        // 1. Require login
+        if (isLoggedIn !== "true") {
+          alert("אנא התחבר לפני ביצוע ההזמנה");
+          window.location.href = "logIn.html";
+          return;
+        }
+
+        // 2. Validate card details
+        const cardInputRaw = document.getElementById("card-number").value.trim();
+        const cardNumber = cardInputRaw.replace(/\s/g, "");
+        const expiryDate = document.getElementById("expiry-date").value.trim();
+        const cvv = document.getElementById("cvv").value.trim();
+
+        if (!/^\d{16}$/.test(cardNumber)) {
+          showError("❌ מספר כרטיס האשראי אינו תקין (16 ספרות)");
+          return;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiryDate)) {
+          showError("❌ תוקף הכרטיס אינו תקין (MM/YY)");
+          return;
+        }
+        if (!/^\d{3}$/.test(cvv)) {
+          showError("❌ מספר CVV חייב להיות 3 ספרות");
+          return;
+        }
+
+        // 3. Validate cart
+        const cart = getCart();
+        if (!cart || cart.length === 0) {
+          alert("העגלה ריקה. אנא הוסף מוצרים.");
+          return;
+        }
+
+        // 4. Validate station
+        if (!station) {
+          alert("לא נבחרה תחנה. חזור למסך ובחר תחנה.");
+          return;
+        }
+
+        // 5. Get user details from localStorage
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const userId = user._id || null;
+        const fullName = user.fullName || "משתמש לא מזוהה";
+        const phone = user.phone || "לא סופק";
+
+        // 6. Send order to backend API
+        fetch("http://localhost:3000/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            fullName,
+            phone,
+            pickupTime,
+            items: cart,
+            station
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data && (data._id || data.order)) {
+            console.log("📦 הזמנה נשמרה בהצלחה:", data);
+            saveOrder(cart);
+            clearCart();
+            showPaymentSuccess(); // Redirect to orders.html
+          } else {
+            console.warn("⚠️ שגיאה בשרת:", data.message || data);
+            alert("שגיאה בשמירת ההזמנה. נסה שוב.");
+          }
+        })
+        .catch(err => {
+          console.error("❌ שגיאה בשליחת ההזמנה:", err);
+          alert("אירעה שגיאה בעת שליחת ההזמנה לשרת.");
+        });
+      }
+
+      /* On page load → show chosen pickup time */
+      document.addEventListener("DOMContentLoaded", () => {
+        const pickupTime = localStorage.getItem("pickupTime");
+        if (pickupTime) {
+          const timeFormatted = new Date(`1970-01-01T${pickupTime}:00`).toLocaleTimeString("he-IL", {
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+          document.getElementById("pickup-time-display").textContent = `⏰ זמן איסוף שנבחר: ${timeFormatted}`;
+        }
+      });
+    </script>
+  </div>
+
+  <!-- Footer placeholder -->
+  <div id="footer-container"></div>
+
+  <!-- Global project script -->
+  <script src="script.js"></script>
+</body>
+</html>

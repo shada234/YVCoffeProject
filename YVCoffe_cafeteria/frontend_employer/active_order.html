@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>הזמנות פעילות</title>
+
+  <style>
+    /* ===== Base layout (RTL) ===== */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #f5f6f8;
+      display: flex; /* sidebar + main content side-by-side */
+    }
+
+    /* ===== Optional logo area (not used inside this page directly) ===== */
+    .logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .logo img {
+      max-width: 100%;
+    }
+
+    /* ===== Main content wrapper ===== */
+    .main-content {
+      flex: 1;
+      padding: 30px;
+    }
+
+    /* ===== Toolbar (filters/sort/refresh/station) ===== */
+    .toolbar button {
+      padding: 6px 14px;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      margin-inline-start: 6px;
+    }
+    .toolbar button.active {
+      background: #c74b4b;
+      color: #fff;
+      border-color: #c74b4b;
+    }
+
+    /* ===== Station selection modal (shown on first visit / change) ===== */
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    /* Card entrance animation */
+    @keyframes fadeInUp {
+      0%   { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ===== Orders grid ===== */
+    #ordersContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 24px;
+      padding-inline: 4px;
+      margin-top: 24px;
+    }
+
+    /* ===== Single order card ===== */
+    .order-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      box-shadow: 0 3px 9px rgba(0,0,0,.06);
+      padding: 18px 20px;
+      background: #fff;
+      min-height: 230px;
+      animation: fadeInUp 0.3s ease;
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+    .order-id {
+      background: #efefef;
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    .order-body ul {
+      list-style: disc;
+      margin: 0 0 6px 0;
+      padding-inline-start: 20px;
+    }
+    .order-body li {
+      font-size: 14px;
+      margin-bottom: 4px;
+      color: #333;
+    }
+
+    .order-meta {
+      font-size: 13px;
+      color: #777;
+      margin-top: 4px;
+    }
+
+    .order-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    /* Status text (intentionally hidden in this UI) */
+    .order-status {
+      font-weight: bold;
+      font-size: 14px;
+      display: none !important; /* hidden, button color indicates status */
+    }
+
+    /* Color helpers for statuses (used via JS for the button) */
+    .order-status.preparing { color: #f39c12; }
+    .order-status.ready     { color: #3498db; }
+    .order-status.delivered { color: #27ae60; }
+
+    /* Status action button (cycles through statuses) */
+    .status-btn {
+      margin-inline-start: 8px;
+      padding: 6px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+    }
+    .status-preparing { background-color: #f39c12; } /* בהכנה */
+    .status-ready     { background-color: #27ae60; } /* מוכן   */
+    .status-delivered { background-color: #3498db; } /* נמסר   */
+
+    /* Visual highlight for the next order to prepare */
+    .highlight-card {
+      border: 2px solid #c74b4b !important;
+      box-shadow: 0 0 12px rgba(199, 75, 75, 0.25) !important;
+    }
+  </style>
+
+</head>
+<body>
+  <!-- Sidebar / navbar injected by loadNavbar.js -->
+  <aside id="navbar-placeholder"></aside>
+
+  <!-- ===== Station selection modal ===== -->
+  <div id="stationModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <h3>בחר את התחנה שלך להיום:</h3>
+      <select id="stationSelect">
+        <option disabled selected hidden>בחר תחנה</option>
+        <option value="coffee_bar">בר קפה</option>
+        <option value="service_bar">בר שירות</option>
+        <option value="cafeteria_meat">בשרית</option>
+        <option value="cafeteria_dairy">חלבית</option>
+        <option value="snack_shop">חנות חטיפים</option>
+      </select>
+      <button id="confirmStation">אישור</button>
+    </div>
+  </div>
+
+  <!-- ===== Main content ===== -->
+  <div class="main-content">
+    <h2>הזמנות פעילות</h2>
+
+    <!-- Controls: filter by status, sort by time, manual refresh, change station -->
+    <div class="toolbar">
+      <button class="filter-btn active" data-filter="all">הכל</button>
+      <button class="filter-btn" data-filter="בהכנה">בהכנה</button>
+      <button class="filter-btn" data-filter="מוכן">מוכן</button>
+      <button id="sort-btn">מיון לפי שעה ⬆️</button>
+      <button id="refresh-btn">🔄 רענן עכשיו</button>
+      <button onclick="changeStation()">🔁 שנה תחנה</button>
+    </div>
+
+    <!-- Orders go here (cards) -->
+    <div id="ordersContainer"></div>
+  </div>
+
+<script>
+  /* ===== Utilities & state ===== */
+
+  // Convert "HH:MM" string to minutes since midnight (for sorting/comparing)
+  function timeToMinutes(t) {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  // Status order and current UI state
+  const statusSequence = ["בהכנה","מוכן","נמסר"];
+  let   currentStation = null;
+  let   currentFilter  = "all";
+  let   sortAsc        = true;
+  let   poller         = null;
+
+  // Initialize page: pick station, set filters/sort, start polling
+  document.addEventListener("DOMContentLoaded", () => {
+    // Restore last chosen station from localStorage or ask via modal
+    currentStation = localStorage.getItem("employeeStationKey");
+    if (!currentStation)
+      document.getElementById("stationModal").style.display = "flex";
+    else
+      startPolling(currentStation);
+
+    // Confirm selected station and start polling
+    document.getElementById("confirmStation").onclick = () => {
+      const key = document.getElementById("stationSelect").value;
+      if (!key) return alert("בחר תחנה");
+      localStorage.setItem("employeeStationKey", key);
+      document.getElementById("stationModal").style.display = "none";
+      startPolling(key);
+    };
+
+    // Filter buttons (all / בהכנה / מוכן)
+    document.querySelectorAll(".filter-btn").forEach(b=>{
+      b.onclick = ()=>{
+        document.querySelectorAll(".filter-btn").forEach(x=>x.classList.remove("active"));
+        b.classList.add("active");
+        currentFilter = b.dataset.filter;
+        loadOrders(currentStation);
+      };
+    });
+
+    // Sort toggle (ascending/descending by pickup time)
+    document.getElementById("sort-btn").onclick = ()=>{
+      sortAsc = !sortAsc;
+      document.getElementById("sort-btn").textContent = `מיון לפי שעה ${sortAsc?"⬆️":"⬇️"}`;
+      loadOrders(currentStation);
+    };
+
+    // Manual refresh
+    document.getElementById("refresh-btn").onclick = ()=> loadOrders(currentStation);
+  });
+
+  /**
+   * Start polling the backend for the selected station.
+   * Clears previous interval if any, then loads immediately and every 5s.
+   */
+  function startPolling(key){
+    if (poller) clearInterval(poller);
+    currentStation = key;
+    loadOrders(key);
+    poller = setInterval(()=>loadOrders(key),5000);
+  }
+
+  /**
+   * Fetch active orders for the given station and render them.
+   */
+  function loadOrders(station){
+    if(!station) return;
+    fetch(`http://localhost:3000/api/orders/station/${station}`)
+      .then(r=>r.json())
+      .then(renderOrders)
+      .catch(console.error);
+  }
+
+  // Keep a map from order id to its DOM card + cached values
+  const ordersMap = new Map();
+
+  /**
+   * Render a list of orders as cards.
+   * - Sort by pickupTime
+   * - Filter by currentFilter (if not "all")
+   * - Update existing cards in place and remove stale ones
+   * - Highlight the next order to prepare
+   */
+  function renderOrders(arr) {
+    // Local safe converter (returns Infinity if pickupTime missing)
+    function timeToMinutes(t) {
+      if (!t || typeof t !== "string") return Infinity;
+      const [h, m] = t.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    // Sort by pickup time (earliest first)
+    arr.sort((a, b) => timeToMinutes(a.pickupTime) - timeToMinutes(b.pickupTime));
+
+    // Apply status filter if any
+    if (currentFilter !== "all")
+      arr = arr.filter(o => o.status === currentFilter);
+
+    const container = document.getElementById("ordersContainer");
+    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+
+    // Mark existing entries as not used; will remove those not touched
+    ordersMap.forEach(o => o._used = false);
+
+    arr.forEach(o => {
+      let existing = ordersMap.get(o._id);
+      const pickupMins = timeToMinutes(o.pickupTime);
+      const isLate = pickupMins < nowMinutes && o.status === "בהכנה";
+
+      if (existing) {
+        // ===== Update existing card =====
+        existing._used = true;
+
+        // Update status UI if changed
+        if (existing.status !== o.status) {
+          const btn = existing.element.querySelector(".status-btn");
+          btn.textContent = `${icon(o.status)} ${o.status}`;
+          btn.className = `status-btn ${getCls(o.status)}`;
+
+          const statusText = existing.element.querySelector(".order-status");
+          if (statusText) {
+            statusText.textContent = `סטטוס: ${o.status}`;
+            statusText.className = `order-status ${getCls(o.status).replace("status-", "")}`;
+          }
+
+          existing.status = o.status;
+        }
+
+        // Background color according to status / lateness
+        if (o.status === "מוכן") {
+          existing.element.style.backgroundColor = "#e0ffe0"; // green for ready
+        } else if (isLate) {
+          existing.element.style.backgroundColor = "#ffe0e0"; // red if late and still preparing
+        } else {
+          existing.element.style.backgroundColor = "#ffffff"; // default
+        }
+
+      } else {
+        // ===== Create a new card =====
+        const card = document.createElement("div");
+        card.className = "order-item";
+
+        // Initial background color (late or ready)
+        if (isLate) {
+          card.style.backgroundColor = "#ffe0e0";
+        } else if (o.status === "מוכן") {
+          card.style.backgroundColor = "#e0ffe0";
+        }
+
+        // Build card content
+ card.innerHTML = `
+        <div class="order-header">
+          <span>🕒 איסוף: ${
+            o.pickupTime
+              ? new Date(`1970-01-01T${o.pickupTime}:00`).toLocaleTimeString("he-IL", {
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })
+              : "לא נבחר"
+          }</span>
+          <span class="order-id">#${o.orderNumber}</span>
+        </div>
+        <div class="order-body">
+          <ul>${o.items.map(i => `<li>${i.name} (×${i.quantity})</li>`).join("")}</ul>
+          <div class="order-meta">${o.fullName} | 📞 ${o.phone} 👤</div>
+        </div>
+        <div class="order-footer">
+          <span class="order-status ${getCls(o.status).replace("status-", "")}">
+            סטטוס: ${o.status}
+          </span>
+          <button class="status-btn ${getCls(o.status)}">${icon(o.status)} ${o.status}</button>
+        </div>
+      `;
+
+        // Wire the status button: cycle to the next status and update server/UI
+        const btn = card.querySelector(".status-btn");
+        btn.onclick = () => {
+          const next = statusSequence[(statusSequence.indexOf(o.status) + 1) % 3];
+          updateStatus(o._id, next).then(() => {
+            o.status = next;
+            btn.textContent = `${icon(next)} ${next}`;
+            btn.className = `status-btn ${getCls(next)}`;
+
+            const statusText = card.querySelector(".order-status");
+            if (statusText) {
+              statusText.textContent = `סטטוס: ${next}`;
+              statusText.className = `order-status ${getCls(next).replace("status-", "")}`;
+            }
+
+            // Auto-remove delivered cards after a short delay
+            if (next === "נמסר") {
+              setTimeout(() => {
+                card.remove();
+                ordersMap.delete(o._id);
+              }, 3000);
+            }
+
+            // Visual hint when order becomes "ready"
+            if (next === "מוכן") {
+              card.style.backgroundColor = "#e0ffe0";
+            }
+
+            // Recalculate the next order to highlight
+            highlightNext();
+          });
+        };
+
+        container.appendChild(card);
+
+        // Cache the card in ordersMap
+        ordersMap.set(o._id, {
+          element: card,
+          status: o.status,
+          pickupTime: o.pickupTime,
+          _used: true
+        });
+      }
+    });
+
+    // Remove cards for orders no longer in the feed
+    ordersMap.forEach((val, key) => {
+      if (!val._used) {
+        val.element.remove();
+        ordersMap.delete(key);
+      }
+    });
+
+    // Highlight the next order to prepare (earliest 'not ready/delivered')
+    highlightNext();
+  }
+
+  /**
+   * Highlight the next order to prepare: earliest pickup time that is not
+   * "מוכן" and not "נמסר". Removes highlight from others.
+   */
+  function highlightNext() {
+    // Clear previous highlight
+    document.querySelectorAll(".order-item").forEach(card => {
+      card.classList.remove("highlight-card");
+      card.style.border = "1px solid #e0e0e0";
+      card.style.boxShadow = "0 3px 9px rgba(0,0,0,.06)";
+    });
+
+    // Find the next candidate by earliest pickup time
+    const nextEntry = Array.from(ordersMap.values())
+      .filter(e => e.status !== "מוכן" && e.status !== "נמסר")
+      .sort((a, b) => timeToMinutes(a.pickupTime) - timeToMinutes(b.pickupTime))[0];
+
+    // Apply highlight
+    if (nextEntry) {
+      nextEntry.element.classList.add("highlight-card");
+      nextEntry.element.style.border = "2px solid #c74b4b";
+      nextEntry.element.style.boxShadow = "0 0 12px rgba(199, 75, 75, 0.25)";
+    }
+  }
+
+  /**
+   * Persist status change to backend.
+   */
+  function updateStatus(id,status){
+    return fetch(`http://localhost:3000/api/orders/${id}/status`,{
+      method:"PUT",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({status})
+    }).then(r=>r.json());
+  }
+
+  // Helpers: class/icon by Hebrew status
+  const getCls = s => s==="בהכנה"?"status-preparing":s==="מוכן"?"status-ready":"status-delivered";
+  const icon   = s => s==="בהכנה"?"⏳":s==="מוכן"?"✅":"📦";
+
+  // Reset chosen station and force re-select on next load
+  function changeStation() {
+    localStorage.removeItem("employeeStationKey");
+    location.reload();
+  }
+</script>
+
+<!-- Loads the sidebar/navbar and sets window.role -->
+<script src="loadNavbar.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <title>ניהול עובדים</title>
+
+  <style>
+    /* ===== Page base styling (RTL admin layout) ===== */
+    body {
+      font-family: 'Arial', sans-serif;
+      direction: rtl;
+      margin: 0;
+      padding: 0;
+      display: flex;               /* sidebar + main side-by-side */
+      background-color: #f4f6f8;
+    }
+
+    /* Sidebar container (navbar will be injected inside <aside>) */
+    aside {
+      min-width: 220px;
+    }
+
+    /* Main content area */
+    main {
+      flex: 1;
+      padding: 40px;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    /* Add-employee form card */
+    form {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+    }
+
+    /* Form inputs */
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      flex: 1 1 200px;
+      background-color: #fafafa;
+    }
+
+    /* Primary buttons */
+    button {
+      padding: 10px 18px;
+      background-color: #a86c57;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    button:hover {
+      background-color: #8c5643;
+    }
+
+    /* Employees table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #fff;
+      border-radius: 12px;
+      overflow: hidden;            /* keep rounded corners on header */
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e0e0e0;
+      text-align: center;
+    }
+    th {
+      background-color: #f0f0f0;
+      color: #444;
+    }
+    tr:hover {
+      background-color: #fafafa;
+    }
+
+    /* Status toggle buttons in table */
+    .status-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .active-btn {
+      background-color: #4CAF50;
+      color: white;
+    }
+    .inactive-btn {
+      background-color: #f44336;
+      color: white;
+    }
+
+    /* Delete button (subtle) */
+    .delete-btn {
+      background-color: transparent;
+      color: #444;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .delete-btn:hover {
+      background-color: #eee;
+    }
+
+    /* Optional: highlight current nav item if needed */
+    .active a {
+      font-weight: bold;
+      color: #a86c57;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Sidebar placeholder (admin/employee navbar injected by loadNavbar.js) -->
+  <aside id="navbar-placeholder"></aside>
+
+  <!-- Main content -->
+  <main>
+    <h2>הוספת עובד חדש</h2>
+
+    <!--
+      Add employee form.
+      NOTE: Inputs start as readonly and remove readonly on focus
+      to reduce aggressive browser autofill. 'name' attributes use
+      non-semantic values intentionally for the same reason.
+    -->
+    <form id="addEmployeeForm" autocomplete="off">
+      <input type="text" id="fullName" name="notreal" placeholder="שם מלא"
+             readonly onfocus="this.removeAttribute('readonly')" autocomplete="off" />
+      <input type="email" id="email" name="fakemail" placeholder="אימייל"
+             readonly onfocus="this.removeAttribute('readonly')" autocomplete="off" />
+      <input type="password" id="password" name="fakepass" placeholder="סיסמה"
+             autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" />
+      <input type="text" id="phone" placeholder="טלפון" />
+      <button type="submit">הוסף עובד</button>
+    </form>
+
+    <h2>רשימת עובדים</h2>
+
+    <!-- Employees table (rendered dynamically) -->
+    <table>
+      <thead>
+        <tr>
+          <th>שם</th>
+          <th>אימייל</th>
+          <th>טלפון</th>
+          <th>פעיל</th>
+          <th>פעולות</th>
+        </tr>
+      </thead>
+      <tbody id="employeeTableBody">
+        <!-- Populated via loadEmployees() -->
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    /* ===== API base for admin employees endpoints ===== */
+    const API_BASE = 'http://localhost:3000/api/admin/employees';
+
+    /* ===== Form wiring & initial data load ===== */
+
+    // Handle "Add employee" submit
+    document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await addEmployee();
+    });
+
+    // Initial fetch of employees list
+    loadEmployees();
+
+    /**
+     * Fetch employees from backend and render the table.
+     * Sends cookies with the request (credentials: 'include') for auth if needed.
+     */
+    async function loadEmployees() {
+      const res = await fetch(API_BASE, {
+        method: "GET",
+        credentials: "include"      // include cookies/session
+      });
+      const employees = await res.json();
+
+      const tbody = document.getElementById('employeeTableBody');
+      tbody.innerHTML = '';
+
+      // Render each employee as a row with status toggle + delete
+      employees.forEach(emp => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${emp.fullName}</td>
+          <td>${emp.email}</td>
+          <td>${emp.phone || ''}</td>
+          <td>
+            <button class="status-btn ${emp.isActive ? 'active-btn' : 'inactive-btn'}"
+              onclick="toggleStatus('${emp._id}', ${emp.isActive})">
+              ${emp.isActive ? 'פעיל' : 'לא פעיל'}
+            </button>
+          </td>
+          <td>
+            <button class="delete-btn" onclick="deleteEmployee('${emp._id}')">🗑️ מחק</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Submit a new employee to the backend.
+     * Performs minimal client-side validation for required fields and phone format.
+     */
+    async function addEmployee() {
+      const fullName = document.getElementById('fullName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+
+      // Basic required fields validation
+      if (!fullName || !email || !password || !phone) {
+        alert("אנא מלא/י את כל השדות לפני השליחה.");
+        return;
+      }
+
+      // Phone must be exactly 10 digits (numbers only)
+      const phoneRegex = /^\d{10}$/;
+      if (!phoneRegex.test(phone)) {
+        alert("מספר טלפון לא תקין. יש להזין 10 ספרות בלבד.");
+        return;
+      }
+
+      // Create employee
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, email, password, phone })
+        // Note: credentials not included here in original code
+      });
+
+      if (res.ok) {
+        alert('עובד נוסף בהצלחה!');
+        document.getElementById('addEmployeeForm').reset();
+        loadEmployees(); // refresh list
+      } else {
+        alert('שגיאה בהוספה');
+      }
+    }
+
+    /**
+     * Delete an employee by id (confirmation prompt first).
+     */
+    async function deleteEmployee(id) {
+      if (!confirm('האם אתה בטוח שברצונך למחוק את העובד?')) return;
+
+      const res = await fetch(`${API_BASE}/${id}`, {
+        method: 'DELETE'
+        // Note: credentials not included here in original code
+      });
+
+      if (res.ok) {
+        alert('העובד נמחק');
+        loadEmployees(); // refresh list
+      } else {
+        alert('שגיאה במחיקה');
+      }
+    }
+
+    /**
+     * Toggle the 'isActive' status for a given employee.
+     * Sends the inverted value to the backend.
+     */
+    async function toggleStatus(id, currentStatus) {
+      const res = await fetch(`${API_BASE}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !currentStatus })
+        // Note: credentials not included here in original code
+      });
+
+      if (res.ok) {
+        loadEmployees(); // refresh list
+      } else {
+        alert('שגיאה בעדכון סטטוס');
+      }
+    }
+
+    /* ===== Authorization guard (relies on a global 'role' variable) =====
+       NOTE: This uses 'role' (not window.role). If 'role' is not defined
+       globally before this script runs, it can throw a ReferenceError.
+       In other pages you used window.role + 'role-ready' event.
+       Logic is kept as-is per your request (documentation only).
+    */
+    // check role
+    if (role !== "admin") {
+      alert("אין לך הרשאה לצפות בדף זה");
+      window.location.href = "login.html";
+    }
+  </script>
+
+  <!-- Loads the sidebar/navbar and sets window.role (and dispatches 'role-ready') -->
+  <script src="loadNavbar.js"></script>
+
+</body>
+</html>

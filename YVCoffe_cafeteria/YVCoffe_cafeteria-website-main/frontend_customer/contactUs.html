@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>צור קשר</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bodyContact">
+  <!-- Dynamic navbar will be injected here -->
+  <div id="navbar-container"></div>
+
+  <!-- Main contact page container -->
+  <div class="contactContainer">
+      <h1>צור קשר</h1>
+      <p>נשמח לעזור ולסייע לך</p>
+
+      <!-- Contact form -->
+      <div class="contact-form">
+          <form id="contactForm">
+              <!-- Input fields for user details -->
+              <div class="input-group">
+                  <input type="text" id="name" placeholder="הכנס את שמך" required>
+                  <input type="phone" id="phone" placeholder="הכנס מספר טלפון " required>
+                  <input type="email" id="email" placeholder="הכנס כתובת מייל" required>
+              </div>
+              
+              <!-- Subject of the message -->
+              <input type="text" id="subject" placeholder="נושא הפנייה" required>
+              
+              <!-- Message textarea -->
+              <textarea id="message" placeholder="כתוב את ההודעה שלך" required></textarea>
+              
+              <!-- Submit button -->
+              <button type="submit">שלח</button>
+          </form>
+      </div>
+
+      <!-- Contact information / static details -->
+      <div class="contact-info">
+          <p><strong>שעות פעילות:</strong> ימים א'-ה': 07:00 - 19:00 | שישי-שבת: סגור</p>
+          <p><strong>מיקום:</strong> מכללת עמק יזרעאל, עפולה</p>
+      </div>
+  </div>
+
+  <!-- JavaScript logic for form submission -->
+  <script>
+  document.getElementById("contactForm").addEventListener("submit", async function(event) {
+      event.preventDefault(); // Prevent default form refresh
+
+      // Collect form values
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const subject = document.getElementById("subject").value.trim();
+      const message = document.getElementById("message").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+
+      // Debug log (sent data)
+      console.log("Data sent to server:", { name, email, phone, subject, message });
+
+      try {
+          // Send POST request to backend
+          const response = await fetch("http://localhost:3000/api/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, email, phone, subject, message })
+          });
+
+          // Handle response
+          if (response.ok) {
+              alert("ההודעה נשלחה בהצלחה! אחד מהנציגים שלנו יחזור אליך בקרוב.");
+              document.getElementById("contactForm").reset(); // Reset form after success
+          } else {
+              alert("אירעה שגיאה בשליחת ההודעה. אנא נסה שוב מאוחר יותר.");
+          }
+      } catch (error) {
+          console.error("Network error:", error);
+          alert("שגיאה בחיבור לשרת.");
+      }
+  });
+  </script>
+
+  <div id="footer-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

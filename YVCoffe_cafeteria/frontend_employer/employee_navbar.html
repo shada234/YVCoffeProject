@@ -1,0 +1,148 @@
+<!-- employee_navbar.html -->
+<!-- ===== Sidebar navigation for employee dashboard (RTL) ===== -->
+<div class="sidebar-wrapper">
+  <div class="sidebar">
+    <style>
+      /* ===== Layout containers ===== */
+      .sidebar-wrapper {
+        display: flex;              /* Keep sidebar and page content side-by-side */
+        flex-direction: row-reverse;/* Sidebar on the right for RTL layouts */
+      }
+
+      .sidebar {
+        width: 220px;
+        background-color: #fcfcfc;
+        color: #0c0101;
+        padding: 20px;
+        min-height: 100vh;          /* Full viewport height */
+        box-shadow: 2px 0 6px rgba(0, 0, 0, 0.05);
+      }
+
+      /* ===== Brand / Logo ===== */
+      .logo {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .logo-img {
+        max-width: 100%;
+        height: auto;
+        object-fit: contain;
+      }
+
+      /* ===== Main menu list ===== */
+      .menu ul {
+        list-style: none;
+        padding: 0;
+        text-align: right;          /* Align items for RTL */
+      }
+
+      .menu li {
+        padding: 12px;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background-color 0.3s, color 0.3s;
+        margin-bottom: 5px;
+      }
+
+      .menu li a {
+        color: inherit;             /* Inherit color from li (normal/hover/active) */
+        text-decoration: none;
+        display: block;
+        width: 100%;
+      }
+
+      /* Highlight current page (set by JS adding .active to <li>) */
+      .menu li.active {
+        background-color: #f4e0e0;
+        color: #e86363;
+        font-weight: bold;
+      }
+
+      .menu li:hover {
+        background-color: #f4e0e0;
+        color: #e86363;
+      }
+
+      /* ===== User menu (role + logout dropdown) ===== */
+      .user-menu {
+        position: relative;
+        text-align: center;
+        margin: 10px 0 20px;
+      }
+
+      /* Button showing current role (text is updated by loadNavbar.js) */
+      #user-button {
+        background-color: #c96b6b;
+        color: white;
+        padding: 8px 16px;
+        border: none;
+        border-radius: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        font-family: inherit;
+        width: 80%;
+      }
+
+      #user-button:hover {
+        background-color: #a24f4f;
+      }
+
+      /* Dropdown panel anchored to the user button */
+      .dropdown-content {
+        display: none;              /* Hidden by default; toggled by .show */
+        position: absolute;
+        top: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #fff;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        min-width: 100px;
+        z-index: 100;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .dropdown-content a {
+        color: #a44;
+        padding: 10px 12px;
+        text-decoration: none;
+        display: block;
+        border-radius: 10px;
+      }
+
+      .dropdown-content a:hover {
+        background-color: #f2e3e3;
+      }
+
+      /* When JS adds .show, the dropdown becomes visible */
+      .dropdown-content.show {
+        display: block;
+      }
+    </style>
+
+    <!-- Brand / Logo -->
+    <div class="logo">
+      <img src="LOGO2.PNG" alt="לוגו קפטריה YVC" class="logo-img" />
+    </div>
+
+    <!-- User menu: role button + logout dropdown (wired by loadNavbar.js) -->
+    <div class="user-menu">
+      <button id="user-button">עובד ⬇️</button>
+      <div id="user-dropdown" class="dropdown-content">
+        <a href="#">התנתק</a>
+      </div>
+    </div>
+
+    <!-- Primary navigation (employee) -->
+    <nav class="menu">
+      <ul>
+        <li><a href="active_order.html">הזמנות פעילות</a></li>
+        <li><a href="history.html">היסטוריית הזמנות</a></li>
+        <li><a href="Product_management.html">ניהול מלאי</a></li>
+        <li><a href="customer.html">פניות לקוחות</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+

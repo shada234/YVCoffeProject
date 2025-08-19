@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>הזמנות שלי</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    /* ===== Basic page layout for Orders page ===== */
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f9f9f9;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    main {
+      flex: 1;                          /* Fill available height between navbar & footer */
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;               /* Center grid container */
+    }
+
+    h1 {
+      font-size: 2em;
+      margin-bottom: 30px;
+      color: #7d3f35;
+      margin-top: 60px;
+    }
+
+    /* ===== Responsive card grid for orders ===== */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* ===== Single order card ===== */
+    .order {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      transition: transform 0.3s;
+    }
+    .order:hover {
+      transform: scale(1.02);
+    }
+
+    /* Highlight the most recent order */
+    .latest-order {
+      border: 2px solid #c74b4b;
+      box-shadow: 0 0 12px rgba(199, 75, 75, 0.2);
+    }
+
+    /* Small pill used for "latest" badge */
+    .badge {
+      background: #ffd700;
+      color: #333;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+      font-size: 0.9em;
+    }
+
+    .order-header {
+      font-size: 1em;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .order-item {
+      font-size: 0.95em;
+      margin-bottom: 4px;
+    }
+
+    .order-total {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    /* ===== Status colors ===== */
+    .status {
+      margin-top: 10px;
+      font-size: 0.95em;
+      font-weight: bold;
+    }
+    .status-preparing { color: #f39c12; }
+    .status-ready { color: #3498db; }
+    .status-delivered { color: #27ae60; }
+
+    /* ===== Empty / Error banners ===== */
+    .error,
+    .empty {
+      color: #a94442;
+      background: #f2dede;
+      border: 1px solid #ebccd1;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 30px;
+      max-width: 500px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ===== Navbar placeholder (loaded dynamically) ===== -->
+  <div id="navbar-container"></div>
+
+  <!-- ===== Main content: title + orders grid ===== -->
+  <main>
+    <h1> הזמנות שלי📦</h1>
+    <div class="orders-grid" id="orders-container"></div>
+  </main>
+
+  <!-- ===== Footer placeholder (first instance) ===== -->
+  <div id="footer-container"></div>
+
+  <script>
+    /* ===== Auto-refresh orders list every POLL_INTERVAL ms ===== */
+    const POLL_INTERVAL = 5000;          // 5 seconds polling interval
+    const ordersMap = new Map();         // Cache: orderId -> { el, status, used }
+    let poller = null;                   // setInterval handler
+
+    /* On DOM ready: initial load, then start polling */
+    document.addEventListener("DOMContentLoaded", () => {
+      loadOrders().then(() => (poller = setInterval(loadOrders, POLL_INTERVAL)));
+    });
+
+    /* Fetch and render the current user's orders */
+    async function loadOrders() {
+      const grid = document.getElementById("orders-container");
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+      // Require login: show message and stop polling
+      if (!user._id) {
+        grid.innerHTML = '<div class="error">❌ עליך להתחבר כדי לראות הזמנות.</div>';
+        clearInterval(poller);
+        return;
+      }
+
+      try {
+        // Get user's orders from backend
+        const res = await fetch(`http://localhost:3000/api/orders/user/${user._id}`);
+        const list = await res.json();
+
+        // If there are no orders
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty">לא נמצאו הזמנות.</div>';
+          ordersMap.clear();
+          return;
+        }
+
+        // Sort by creation time (desc) and mark latest order
+        list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        const latestId = list[0]._id;
+
+        // Mark all cached items as "unused" before diffing
+        ordersMap.forEach((o) => (o.used = false));
+
+        // Upsert each order card
+        list.forEach((order) => {
+          const existing = ordersMap.get(order._id);
+
+          if (existing) {
+            // Card already exists: update status if it changed
+            existing.used = true;
+            if (existing.status !== order.status) {
+              existing.status = order.status;
+              const statusSpan = existing.el.querySelector(".status");
+              statusSpan.textContent = `סטטוס: ${order.status}`;
+              statusSpan.className = `status ${statusClass(order.status)}`;
+            }
+          } else {
+            // New order: build and append the card
+            const card = buildCard(order, latestId === order._id);
+            grid.appendChild(card);
+            ordersMap.set(order._id, { el: card, status: order.status, used: true });
+          }
+        });
+
+        // Remove cards that are no longer present in latest server response
+        ordersMap.forEach((val, key) => {
+          if (!val.used) {
+            val.el.remove();
+            ordersMap.delete(key);
+          }
+        });
+      } catch (err) {
+        // Network / server error
+        console.error(err);
+        const grid = document.getElementById("orders-container");
+        grid.innerHTML = '<div class="error">❌ שגיאה בטעינת ההזמנות מהשרת.</div>';
+        clearInterval(poller);
+      }
+    }
+
+    /* Build a single order card element */
+    function buildCard(o, isLatest) {
+      const card = document.createElement("div");
+      card.className = "order";
+      if (isLatest) card.classList.add("latest-order");
+
+      // Optional "latest order" badge
+      const badge = isLatest
+        ? '<div class="badge">ההזמנה העדכנית שלך ⭐ </div>'
+        : "";
+
+      // Format creation date/time in he-IL locale
+      const date = new Date(o.createdAt).toLocaleString("he-IL", {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+
+      // Format pickup time (if provided as HH:MM)
+      let pickupDisplay = "לא נבחר";
+      if (o.pickupTime) {
+        const d = new Date(`1970-01-01T${o.pickupTime}:00`);
+        if (!isNaN(d)) {
+          pickupDisplay = d.toLocaleTimeString("he-IL", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        }
+      }
+
+      // Render all items in the order
+      const items = o.items
+        .map(
+          (i) =>
+            `<div class="order-item">• ${i.name} (${i.quantity}× ${i.price}₪)</div>`
+        )
+        .join("");
+
+      // Combine markup for the card
+      card.innerHTML = `
+        ${badge}
+        <div class="order-header">תאריך ההזמנה: ${date}</div>
+        <div class="order-header">⏰ שעת איסוף: ${pickupDisplay}</div>
+        ${items}
+        <div class="status ${statusClass(o.status)}">סטטוס: ${o.status}</div>
+      `;
+
+      return card;
+    }
+
+    /* Map status string to CSS class for coloring */
+    function statusClass(s) {
+      return s === "מוכן"
+        ? "status-ready"
+        : s === "נמסר"
+        ? "status-delivered"
+        : "status-preparing";
+    }
+  </script>
+
+  <div id="footer-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>אימות כתובת מייל</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 100px;
+      background-color: #f9f9f9;
+    }
+    .box {
+      display: inline-block;
+      padding: 30px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #4CAF50;
+    }
+    p {
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main box where verification status will be displayed -->
+  <div class="box" id="verifyBox">
+    <h2>מאמת כתובת המייל שלך...</h2>
+    <p>אנא המתן</p>
+  </div>
+
+  <script>
+    /**
+     * verifyEmail()
+     * ------------------------
+     * This function verifies the email address using the token and email
+     * passed as query parameters in the URL (?token=...&email=...).
+     *
+     * Steps:
+     * 1. Extract token and email from the URL.
+     * 2. Validate that both exist; otherwise show error.
+     * 3. Send request to backend (GET /api/auth/verify-email).
+     * 4. If response is OK → success message.
+     *    If response fails → show error message.
+     * 5. In case of exception (network/server) → show error fallback.
+     */
+    async function verifyEmail() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token");
+      const email = params.get("email");
+
+      const box = document.getElementById("verifyBox");
+
+      // Case: missing token or email → invalid link
+      if (!token || !email) {
+        box.innerHTML = `<h2 style="color: red;">קישור לא תקין</h2><p>אנא נסה שוב</p>`;
+        return;
+      }
+
+      try {
+        // Send verification request to backend
+        const response = await fetch(`http://localhost:3000/api/auth/verify-email?token=${token}&email=${email}`);
+        const data = await response.json();
+
+        if (response.ok) {
+          // Success message
+          box.innerHTML = `<h2>✅ כתובת המייל אומתה בהצלחה!</h2><p>כעת תוכלי להתחבר</p>`;
+        } else {
+          // Backend responded with error
+          box.innerHTML = `<h2 style="color:red;">❌ ${data.message}</h2>`;
+        }
+      } catch (err) {
+        // Network/server error
+        console.error(err);
+        box.innerHTML = `<h2 style="color:red;">שגיאה באימות</h2><p>נסה שוב מאוחר יותר</p>`;
+      }
+    }
+
+    // Trigger verification automatically on page load
+    verifyEmail();
+  </script>
+</body>
+</html>

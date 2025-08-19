@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סטטוס ההזמנה</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="order-status-page">
+  <!-- ===== Top Navigation (loaded dynamically) ===== -->
+  <div id="navbar-container"></div>
+
+  <!-- ===== Main page content wrapper ===== -->
+  <div class="main-content">
+    <div class="orderwrapper">
+      <div class="order-container">
+        <!-- Order status header with icon -->
+        <img src="serving.png" alt="אייקון הגשה" class="order-icon" />
+        <h1>סטטוס ההזמנה</h1>
+
+        <!-- Order metadata -->
+        <p>מספר הזמנה: <span id="order-id"></span></p>
+        <p>סטטוס: <span id="order-status">בהכנה</span></p>
+        <p>זמן משוער לאיסוף:  <span id="order-time">3 דקות</span></p>
+
+        <!-- Items list rendered via JS -->
+        <h2>הפריטים שהוזמנו:</h2>
+        <ul id="order-items" class="order-items-list"></ul>
+
+        <!-- Total price placeholder (filled by JS) -->
+        <p id="total-price" class="total-price-container"></p>
+
+        <!-- Back to homepage button -->
+        <a href="home.html" class="order-button">חזרה לדף ראשי</a>
+      </div>
+    </div>
+  </div> 
+
+  <!-- ===== Footer (loaded dynamically) ===== -->
+  <div id="footer-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

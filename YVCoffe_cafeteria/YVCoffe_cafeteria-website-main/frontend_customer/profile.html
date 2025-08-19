@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <title>הפרופיל שלי - YVCoffe</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* General layout with footer at bottom */
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .main-content {
+      flex: 1;
+      direction: rtl;
+    }
+
+    /* 🎨 Profile Page Styling */
+    .profile-container {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 60px;
+      padding: 50px;
+      padding-top: 90px;
+    }
+
+    .profile-card {
+      background-color: white;
+      padding: 30px 40px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      min-width: 300px;
+    }
+
+    .profile-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #8b4a39;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .info-label {
+      font-weight: bold;
+      margin-top: 15px;
+      display: block;
+    }
+
+    .info-value {
+      color: #333;
+    }
+
+    .edit-btn, .save-btn, .cancel-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .edit-btn {
+      background-color: #c57464;
+      color: white;
+    }
+
+    .save-btn {
+      background-color: #60b05a;
+      color: white;
+      margin-left: 10px;
+    }
+
+    .cancel-btn {
+      background-color: #aaa;
+      color: white;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .avatar {
+      text-align: center;
+    }
+
+    .avatar img {
+      width: 100px;
+      border-radius: 50%;
+      margin-bottom: 10px;
+    }
+
+    .username-display {
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <div id="navbar-container"></div>
+
+  <!-- Main content -->
+  <div class="main-content">
+    <div class="profile-container">
+      <!-- Profile card -->
+      <div class="profile-card">
+        <div class="profile-title">הפרטים שלי</div>
+        <div id="view-mode">
+          <label class="info-label">שם:</label>
+          <div class="info-value" id="display-name">---</div>
+          <label class="info-label">מייל:</label>
+          <div class="info-value" id="display-email">---</div>
+          <label class="info-label">טלפון:</label>
+          <div class="info-value" id="display-phone">---</div>
+          <button class="edit-btn" id="editBtn">✏️ ערוך פרטים</button>
+        </div>
+
+        <!-- Edit form -->
+        <form id="edit-mode" style="display:none">
+          <label class="info-label">שם:</label>
+          <input type="text" id="edit-name">
+
+          <label class="info-label">מייל:</label>
+          <input type="email" id="edit-email">
+
+          <label class="info-label">טלפון:</label>
+          <input type="text" id="edit-phone">
+
+          <label class="info-label">סיסמה חדשה:</label>
+          <input type="password" id="edit-password">
+
+          <button type="button" class="save-btn" id="saveBtn">שמור</button>
+          <button type="button" class="cancel-btn" id="cancelBtn">בטל</button>
+        </form>
+      </div>
+
+      <!-- Avatar (static only, no upload) -->
+      <div class="avatar">
+        <img id="profile-image" src="profile.jpg" alt="User Avatar">
+        <div class="username-display" id="usernameTitle">---</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // Load user info from localStorage
+      const name = localStorage.getItem("username") || "---";
+      const email = localStorage.getItem("userEmail") || "---";
+      const phone = localStorage.getItem("userPhone") || "---";
+
+      // Fill view mode
+      document.getElementById("display-name").textContent = name;
+      document.getElementById("display-email").textContent = email;
+      document.getElementById("display-phone").textContent = phone;
+      document.getElementById("usernameTitle").textContent = name;
+
+      // Pre-fill edit form
+      document.getElementById("edit-name").value = name;
+      document.getElementById("edit-email").value = email;
+      document.getElementById("edit-phone").value = phone;
+
+      // Switch to edit mode
+      document.getElementById("editBtn").addEventListener("click", () => {
+        document.getElementById("view-mode").style.display = "none";
+        document.getElementById("edit-mode").style.display = "block";
+      });
+
+      // Cancel edit mode
+      document.getElementById("cancelBtn").addEventListener("click", () => {
+        document.getElementById("edit-mode").style.display = "none";
+        document.getElementById("view-mode").style.display = "block";
+      });
+
+      // Save changes
+      document.getElementById("saveBtn").addEventListener("click", () => {
+        const newName = document.getElementById("edit-name").value;
+        const newEmail = document.getElementById("edit-email").value;
+        const newPhone = document.getElementById("edit-phone").value;
+        const newPassword = document.getElementById("edit-password").value;
+
+        localStorage.setItem("username", newName);
+        localStorage.setItem("userEmail", newEmail);
+        localStorage.setItem("userPhone", newPhone);
+        if (newPassword) localStorage.setItem("userPassword", newPassword);
+
+        location.reload();
+      });
+    });
+  </script>
+
+  <!-- Footer -->
+  <div id="footer-container"></div>
+
+  <!-- General scripts -->
+  <script src="script.js"></script>
+</body>
+</html>

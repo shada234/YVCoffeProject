@@ -1,0 +1,53 @@
+<!-- ===== Navigation Bar ===== -->
+<div class="navbar">
+
+  <!-- Left side of the navbar: main navigation links -->
+  <div class="navbar-left">
+    <!-- Link to the homepage -->
+    <a href="home.html" class="nav-link">בית</a>
+
+    <!-- Dropdown menu for "Shop" with different stations -->
+    <div class="dropdown">
+      <button class="dropbtn">חנות ▾</button>
+      <div class="dropdown-content">
+        <!-- Each link opens the menu page filtered by a specific station -->
+        <a href="menu.html?station=coffee_bar"> בר קפה</a>
+        <a href="menu.html?station=service_bar"> בר שירות</a>
+        <a href="menu.html?station=cafeteria_meat"> קפטריה בשרית</a>
+        <a href="menu.html?station=cafeteria_dairy"> קפטריה חלבית</a>
+        <a href="menu.html?station=snack_shop"> חנות חטיפים</a>
+      </div>
+    </div>
+
+    <!-- Additional navigation links -->
+    <a href="#" class="nav-link" data-target="about">אודות</a>
+    <a href="contactUs.html" class="nav-link">צור קשר</a> 
+
+    <!-- Cart link with dynamic cart item count -->
+    <a href="cart.html" class="nav-link">
+      עגלה <span id="cart-count"></span>
+    </a>
+  </div>
+
+  <!-- Right side of the navbar: user authentication / profile -->
+  <div class="navbar-right" id="user-section">
+    <div class="auth-container">
+      <div class="auth-text">
+        <!-- Default login/register link (changes if user is logged in) -->
+        <a href="login.html" class="auth-link" id="home-auth-text">התחברות / הרשמה</a>
+
+        <!-- Dropdown menu shown after user login -->
+        <div class="auth-dropdown" id="home-auth-menu" style="display: none;">
+          <a href="profile.html">👤 הפרופיל שלי</a>
+          <a href="orders.html">📦 ההזמנות שלי</a>
+          <a href="#" id="home-logout">🚪 התנתקות</a>
+        </div>
+      </div>
+
+      <!-- User icon (visual representation of login area) -->
+      <div class="user-icon">
+        <img src="user-icon.svg" alt="אייקון התחברות" />
+      </div>
+    </div>
+  </div>
+</div>

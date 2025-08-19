@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תפריט</title>
+
+    <!-- Global site stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Icons (Font Awesome) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+/* ---------------- Inline styles specific to MENU page ---------------- */
+
+/* Cafeteria meat tray header (tray + addons) displayed inline */
+.tray-section-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0;
+  direction: rtl;
+}
+.tray-section-inline h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.empty-tray-inline {
+  width: 60px;
+  height: auto;
+}
+
+/* Add-ons (toppings/options) container beneath menu */
+.addons-section {
+  margin: 40px auto;
+  max-width: 900px;
+  padding: 10px 20px;
+  direction: rtl;
+  font-family: Arial, sans-serif;
+}
+
+/* Single add-on category column */
+.addon-category {
+  display: inline-block;
+  vertical-align: top;
+  width: 30%;
+  margin: 0 1%;
+}
+
+.addon-category h4 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 4px;
+  text-align: center;
+}
+
+/* Each option presented as label with input + text */
+.addon-category label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  text-align: right;
+  direction: rtl;
+}
+
+/* Checkbox styles for add-ons */
+.addon-category input[type="checkbox"] {
+  justify-self: start;
+  transform: scale(1.1);
+  accent-color: #007bff;
+  margin-left: 10px;
+  margin-top: 15px;
+}
+
+/* ---- Sticky footer scaffolding: keep footer at bottom when content is short ---- */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.menuBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#footer-container {
+  margin-top: auto;
+}
+
+/* Link to cart button (above footer) */
+.cart-link-wrapper {
+  display: flex;
+  justify-content: flex-start;
+  margin: 40px 0 20px 0;
+  padding: 0 30px;
+}
+
+.cart-link-button {
+  padding: 12px 24px;
+  background-color: #fff;
+  color: #333;
+  font-weight: bold;
+  text-decoration: none;
+  border: 2px solid #333;
+  border-radius: 30px;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-link-button:hover {
+  background-color: #333;
+  color: #fff;
+}
+
+.cart-icon {
+  font-size: 18px;
+}
+    </style>
+</head>
+
+<body class="menuBody">
+  <!-- Navbar will be dynamically injected here -->
+  <div id="navbar-container"></div>
+
+  <!-- Top bar: station title, search bar, and (optional) tray summary -->
+  <div class="station-header-bar">
+    <!-- Dynamic station title (icon + name + small image) -->
+    <div class="station-title-block" id="station-title"></div>
+
+    <!-- Client-side product search input -->
+    <div class="search-wrapper">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="product-search" placeholder="חיפוש מוצרים...">
+    </div>
+
+    <!-- Optional: a top tray/summary area if you use it -->
+    <div id="tray-top"></div>
+  </div>
+
+  <script>
+    // ---------------- Station selection & title rendering ----------------
+    // Step 1: Read station key from URL query (?station=coffee_bar, etc.)
+    const stationFromURL = new URLSearchParams(window.location.search).get("station");
+
+    // Step 2: Render station title (name + image) based on the key
+    function updateStationTitle(stationKey) {
+      // Mapping between station key and display data (Hebrew name + image file)
+      const stations = {
+        cafeteria_dairy: { name: "קפטריה חלבית", img: "קפטריה_חלבית.png" },
+        snack_shop:     { name: "חנות חטיפים",   img: "חנות_חטיפים.png" },
+        coffee_bar:     { name: "בר קפה",        img: "בר_קפה.png" },
+        service_bar:    { name: "בר שירות",      img: "בר_שירות.png" },
+        cafeteria_meat: { name: "קפטריה בשרית",  img: "קפטריה_בשרית.png" }
+      };
+
+      const station = stations[stationKey];
+      const stationTitle = document.getElementById("station-title");
+
+      // If station exists, inject a title block (icon + name + small image)
+      if (stationTitle && station) {
+        stationTitle.innerHTML = `
+          <span class="station-icon">📍</span>
+          <span class="station-name-text">${station.name}</span>
+          <img src="${station.img}" alt="${station.name}" class="station-small-img">
+        `;
+      }
+    }
+
+    // Step 3: Persist the selected station in localStorage (both key and Hebrew name)
+    if (stationFromURL) {
+      const stationMap = {
+        cafeteria_dairy: "חלבית",
+        snack_shop:      "חנות חטיפים",
+        coffee_bar:      "בר קפה",
+        service_bar:     "בר שירות",
+        cafeteria_meat:  "בשרית"
+      };
+
+      // Hebrew name for display
+      localStorage.setItem("selectedStation", stationMap[stationFromURL]);
+      // Raw key for logic if needed later
+      localStorage.setItem("selectedStationKey", stationFromURL);
+    }
+
+    // Step 4: Update DOM title on load
+    updateStationTitle(stationFromURL);
+  </script>
+
+  <!-- Menu items will be injected into this container -->
+  <div id="menu-items" class="menu"></div>
+
+  <!-- Optional: bottom area for add-ons blocks on certain flows -->
+  <div id="addons-bottom"></div>
+
+  <!-- -------- Floating scroll-to-top button (appears after scrolling) -------- -->
+  <script>
+    // Smooth scroll to top
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Show/hide floating button based on scroll position
+    window.addEventListener("scroll", function () {
+      const btn = document.querySelector(".floating-buttons");
+      if (window.scrollY > 200) {
+        btn.style.display = "block";
+      } else {
+        btn.style.display = "none";
+      }
+    });
+  </script>
+
+  <!-- Floating button container -->
+  <div class="floating-buttons">
+    <!-- Scroll-to-top button -->
+    <div class="floating-btn-wrapper" title="חזור למעלה">
+      <button onclick="scrollToTop()" class="floating-btn">⬆</button>
+      <span class="floating-label"></span>
+    </div>
+  </div>
+
+  <!-- ---------------- Product extras modal (opens when selecting a product) ---------------- -->
+  <div id="menuModal" class="menu-modal" style="display: none">
+    <div class="menu-modal-content">
+      <!-- Close icon -->
+      <span class="close-button-menu">&times;</span>
+      <!-- Dynamic content goes here (image, name, extras form, etc.) -->
+      <div id="menuModalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // Grab modal elements
+    const menuModal = document.getElementById("menuModal");
+    const menuModalContent = document.getElementById("menuModalContent");
+    // Close modal on X click
+    document.querySelector(".close-button-menu").onclick = () => (menuModal.style.display = "none");
+
+    /**
+     * openProductModal(product)
+     * ----------------------------------------------------------------
+     * Opens a modal for the selected product and renders all "extras"
+     * (size/milk/sauce/cheese/bread/toppings/etc.), allowing the user
+     * to select single (radio) or multiple (checkbox) options.
+     * On submit: validates required extras (based on product name),
+     * calculates total price (base + extras) * quantity, pushes to cart,
+     * saves cart and updates cart count, then closes the modal.
+     */
+    function openProductModal(product) {
+      // If no extras defined, nothing to render
+      if (!product.extras) return;
+
+      // These keys allow multiple selections (checkboxes)
+      const multipleChoiceFields = ["base", "toppings", "cheese", "dressings", "fillings"];
+
+      // Build the extras UI columns from the product.extras object
+      const extrasHTML = Object.entries(product.extras).map(([key, options]) => {
+        if (!Array.isArray(options) || options.length === 0) return "";
+
+        const isObject = typeof options[0] === "object";   // determines whether we have {name, price} or simple strings
+        const isCheckbox = multipleChoiceFields.includes(key);
+
+        // Human-friendly labels shown above each extras column
+        const labelMap = {
+          sizes:     "בחרו גודל כוס",
+          milkTypes: "בחרו סוג חלב",
+          foam:      "לבחירת שינויים",
+          base:      "בחרו בסיס",
+          toppings:  "בחרו תוספות",
+          cheese:    "בחרו גבינה",
+          sauce:     "בחרו רוטב",
+          bread:     "בחרו לחם",
+          fillings:  "בחרו מילוי",
+          dressings: "בחרו רוטב לסלט"
+        };
+
+        const label = labelMap[key] || key;
+
+        // For each option: render an input (radio/checkbox) with optional price
+        return `
+          <div class="extras-column">
+            <h4>${label}</h4>
+            <div class="choice-options">
+              ${options.map((opt, i) => {
+                const name  = isObject ? opt.name  : opt;
+                const price = isObject ? opt.price : 0;
+                return `
+                  <label>
+                    <input type="${isCheckbox ? "checkbox" : "radio"}"
+                           name="${key}${isCheckbox ? '[]' : ''}"
+                           value="${name}"
+                           data-price="${price}"
+                           ${!isCheckbox && i === 0 ? "checked" : ""}>
+                    ${name} ${price > 0 ? "+ " + price + "₪" : ""}
+                  </label>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Inject the modal content for the current product
+      menuModalContent.innerHTML = `
+        <img src="${product.image}" alt="${product.name}" />
+        <h2>${product.name}</h2>
+        <form id="extrasForm">
+          <div class="extras-row">
+            ${extrasHTML}
+          </div>
+
+          <div style="text-align: center; margin-top: 20px">
+            <label>כמות:
+              <input type="number" name="quantity" min="1" value="1" style="width: 60px; text-align: center;">
+            </label>
+          </div>
+
+          <div style="text-align: center; margin-top: 20px">
+            <button type="submit">להוסיף להזמנה</button>
+          </div>
+        </form>
+      `;
+
+      // Show the modal
+      menuModal.style.display = "flex";
+
+      // Handle form submit: validate, sum price, push to cart
+      document.getElementById("extrasForm").onsubmit = function (e) {
+        e.preventDefault();
+
+        const qty = +this.quantity.value;
+        let extrasText = [];
+        let extrasPrice = 0;
+
+        // Collect all selected extras (both radio & checkbox)
+        const selectedInputs = this.querySelectorAll("input[type='radio']:checked, input[type='checkbox']:checked");
+        selectedInputs.forEach(input => {
+          const value = input.value;
+          const price = +input.dataset.price || 0;
+          extrasText.push(value);
+          extrasPrice += price;
+        });
+
+        // Validate required extras based on product name (Hebrew contains keywords)
+        const missing = [];
+
+        // Salad must have a base
+        if (product.name.includes("סלט") && !this.querySelector('input[name^="base"]:checked')) {
+          missing.push("בסיס לסלט");
+        }
+
+        // Pizza must have cheese and sauce
+        if (product.name.includes("פיצה")) {
+          if (!this.querySelector('input[name^="cheese"]:checked')) missing.push("גבינה");
+          if (!this.querySelector('input[name^="sauce"]:checked'))  missing.push("רוטב");
+        }
+
+        // Toast must have bread and cheese
+        if (product.name.includes("טוסט")) {
+          if (!this.querySelector('input[name^="bread"]:checked'))  missing.push("לחם");
+          if (!this.querySelector('input[name^="cheese"]:checked')) missing.push("גבינה");
+        }
+
+        if (missing.length > 0) {
+          alert("אנא בחר/י: " + missing.join(", "));
+          return;
+        }
+
+        // Compute total price = (base price + sum of extras) * quantity
+        const basePrice = parseInt(product.price);
+        const total = (basePrice + extrasPrice) * qty;
+
+        // Push into cart using global helpers (must exist in script.js)
+        const cart = getCart();
+        cart.push({
+          name: `${product.name}${extrasText.length ? " (" + extrasText.join(", ") + ")" : ""}`,
+          price: total,
+          image: product.image,
+          quantity: qty
+        });
+
+        saveCart(cart);      // persists the cart (e.g., localStorage)
+        updateCartCount();   // updates cart UI (badge/number)
+        menuModal.style.display = "none";
+      };
+    }
+  </script>
+
+  <!-- Link to Cart page -->
+  <div class="cart-link-wrapper">
+    <a href="cart.html" class="cart-link-button">
+      <span class="cart-icon">🛒</span> לעגלת הקניות
+    </a>
+  </div>
+
+  <!-- Footer will be dynamically injected here -->
+  <div id="footer-container"></div>
+
+  <!-- Global site script (contains getCart/saveCart/updateCartCount/etc.) -->
+  <script src="script.js"></script>
+
+</body>
+</html>

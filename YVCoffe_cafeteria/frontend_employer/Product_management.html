@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>ניהול מוצרים</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+/* ===== General page styling ===== */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f5f6fa;
+}
+
+/* Dashboard layout: sidebar + main content */
+.admin-dashboard {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Optional logo styles */
+.logo { text-align: center; margin-bottom: 30px; }
+.logo-img { max-width: 100%; height: auto; }
+
+/* Main content container */
+.dashboard-content { flex: 1; padding: 30px; }
+
+/* Centered page title */
+h1 { text-align: center; }
+
+/* ===== Table styling for products ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  margin-top: 20px;
+}
+
+th, td {
+  padding: 12px;
+  border: 1px solid #ccc;
+  text-align: center;
+}
+
+/* Red style for out-of-stock state */
+.out-of-stock { color: red; font-weight: bold; }
+
+/* Select dropdown within action column */
+select.station-action { padding: 6px; margin-bottom: 6px; }
+
+/* ===== Modal styling (add/edit product) ===== */
+.modal {
+  display: none;                 /* Hidden by default; toggled via JS */
+  position: fixed;
+  z-index: 999;
+  right: 0; top: 0;
+  width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.3);
+  direction: rtl;
+  font-family: 'Arial', sans-serif;
+}
+
+.modal-content {
+  background-color: #fff;
+  border-radius: 16px;
+  margin: 100px auto;
+  padding: 30px 40px;
+  width: 90%; max-width: 600px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  position: relative; text-align: right;
+}
+
+.close-modal { position: absolute; top: 15px; left: 20px; font-size: 22px; cursor: pointer; }
+.modal-title { margin: 0 0 25px; font-size: 24px; text-align: center; }
+
+/* Grid layout for form fields inside modal */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px; margin-bottom: 20px;
+}
+
+input[type="text"], input[type="number"], select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 15px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+}
+
+/* Neutral button style used for cancel/select actions */
+.select-btn {
+  padding: 10px 16px; border: none; background-color: #6c757d; color: white;
+  font-size: 14px; border-radius: 8px; cursor: pointer;
+}
+
+/* File upload row (filename preview + file input) */
+.upload-box { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.upload-box input[type="file"] { cursor: pointer; }
+
+/* Primary submit/save button */
+.submit-btn {
+  padding: 12px 18px; font-size: 16px; background-color: #b55c5c; color: white;
+  border: none; border-radius: 10px; cursor: pointer; transition: background .3s;
+}
+.submit-btn:hover { background-color: #da7878; }
+
+/* Utility class for conditional visibility */
+.hidden { display: none; }
+
+/* ===== "Add product" button above table ===== */
+.add-btn {
+  background-color: #c57464; color: white; border: none;
+  padding: 10px 20px; font-size: 16px; border-radius: 12px; cursor: pointer; font-weight: bold;
+  box-shadow: 0 2px 8px rgba(197, 116, 100, 0.25);
+  transition: background-color .3s, transform .1s;
+}
+.add-btn:hover { background-color: #b36355; transform: translateY(-1px); }
+.add-btn:active { transform: translateY(1px); }
+
+/* ===== Toggle "show only out-of-stock" button ===== */
+button[onclick*="toggleStockFilter"] {
+  background: #fff; color: #c57464; border: 1px solid #c57464; border-radius: 12px;
+  padding: 10px 16px; font-weight: bold; cursor: pointer; transition: .3s;
+}
+button[onclick*="toggleStockFilter"]:hover { background: #f8f0ee; transform: translateY(-1px); }
+button[onclick*="toggleStockFilter"]:active { transform: translateY(1px); }
+
+/* ===== Search field styling ===== */
+#searchInput {
+  padding: 8px 12px; border: 1px solid #ccc; border-radius: 10px; outline: none; transition: .3s;
+}
+#searchInput:focus { border-color: #c57464; box-shadow: 0 0 0 3px rgba(197,116,100,.15); }
+
+/* ===== Action buttons within table ===== */
+.btn-available, .btn-unavailable {
+  padding: 8px 12px; border-radius: 10px; font-weight: bold; cursor: pointer; border: none;
+  transition: opacity .3s, transform .1s;
+}
+.btn-available { background-color: #eee; color: #333; }
+.btn-unavailable { background-color: #c57464; color: white; }
+.btn-available:hover, .btn-unavailable:hover { opacity: .9; transform: translateY(-1px); }
+.btn-available:active, .btn-unavailable:active { transform: translateY(1px); }
+
+/* Edit button style */
+.btn-edit {
+  padding: 8px 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer;
+  background-color: #6c757d; color: white; margin-right: 6px; transition: opacity .3s, transform .1s;
+}
+.btn-edit:hover { opacity: .9; transform: translateY(-1px); }
+.btn-edit:active { transform: translateY(1px); }
+
+/* Small danger (delete) button */
+.btn-danger {
+  padding: 10px 14px; border: none; border-radius: 10px; background-color: #b63a3a;
+  color: #fff; font-weight: 700; cursor: pointer; transition: opacity .2s;
+}
+.btn-danger:hover { opacity: .9; }
+
+/* Status field (4th column): greenish background when in-stock */
+td:nth-child(4) { font-weight: bold; padding: 6px 8px; border-radius: 8px; }
+td:nth-child(4):not(.out-of-stock) { background-color: #e7f4ea; color: #2e7d32; }
+td.out-of-stock { background-color: #fdecea; color: #c62828; }
+
+/* Spacing for top controls */
+#searchInput, .add-btn, button[onclick*="toggleStockFilter"] { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="admin-dashboard">
+    <!-- Sidebar placeholder: typically a nav will be injected here -->
+    <aside id="navbar-placeholder"></aside>
+
+    <!-- Main section with controls, modals and table -->
+    <main class="dashboard-content">
+      <h1>ניהול מוצרים</h1>
+
+      <!-- Open "Add Product" modal -->
+      <button onclick="openModal()" class="add-btn"> + הוסף מוצר</button>
+
+      <!-- ===== Add Product Modal ===== -->
+      <div id="addProductModal" class="modal">
+        <div class="modal-content">
+          <!-- Close (X) -->
+          <span class="close-modal">&times;</span>
+          <h2 class="modal-title">הוספת מוצר חדש</h2>
+
+          <!-- Form fields (name, price, station, category/new category) -->
+          <div class="form-grid">
+            <input type="text" id="productName" placeholder="שם מוצר" required>
+            <input type="number" id="productPrice" placeholder="מחיר" required>
+
+            <!-- Station select (populated dynamically) -->
+            <select id="stationSelect" required>
+              <option value="" disabled selected>בחר תחנה</option>
+            </select>
+
+            <!-- Category select + optional new category input -->
+            <div>
+              <select id="categorySelect" disabled required>
+                <option value="" disabled selected>בחר קטגוריה</option>
+              </select>
+              <!-- Appears when user chooses "new category" option -->
+              <input id="newCategoryInput" class="hidden" type="text" placeholder="שם קטגוריה חדשה" style="margin-top:8px;">
+            </div>
+          </div>
+
+          <!-- Image upload row -->
+          <div class="upload-box">
+            <input type="file" id="productImage" accept="image/*">
+            <span id="imagePreviewName">לא נבחר קובץ</span>
+          </div>
+
+          <!-- Submit add product -->
+          <button onclick="submitProduct()" class="submit-btn">הוסף מוצר</button>
+        </div>
+      </div>
+
+      <!-- ===== Edit Product Modal ===== -->
+      <div id="edit-modal" class="modal">
+        <div class="modal-content">
+          <!-- Close (X) -->
+          <span class="close-modal" id="edit-close">&times;</span>
+          <h2 class="modal-title">עריכת מוצר</h2>
+
+          <!-- Edit fields: name, price, station for deletion, new image -->
+          <div class="form-grid">
+            <input id="edit-name" type="text" placeholder="שם מוצר">
+            <input id="edit-price" type="number" min="0" step="0.5" placeholder="מחיר (₪)">
+
+            <!-- Spinner for deletion only (which station to delete from) -->
+            <select id="delete-station-select" title="בחר תחנה למחיקה בלבד"></select>
+
+            <!-- Optional image replacement -->
+            <input id="edit-image" type="file" accept="image/*" style="grid-column: 1 / -1;">
+          </div>
+
+          <!-- Modal actions: cancel, delete, save -->
+          <div class="modal-actions" style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
+            <button id="edit-cancel" class="select-btn">ביטול</button>
+            <div style="display:flex; gap:10px; margin-inline-start:auto;">
+              <button id="delete-product" class="btn-danger">מחק מהתחנה</button>
+              <button id="edit-save" class="submit-btn">שמירה</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top controls: search + stock filter -->
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="חפש לפי שם מוצר..."
+        oninput="filterTable()"
+        style="width: 300px; padding: 8px; margin-bottom: 10px;"
+      >
+      <button onclick="toggleStockFilter()" style="margin-right: 20px;">הצג רק מוצרים שאזלו</button>
+
+      <!-- Products table -->
+      <table id="product-table">
+        <thead>
+          <tr>
+            <th>תמונה</th>
+            <th>שם מוצר</th>
+            <th>מחיר</th>
+            <th>סטטוס</th>
+            <th>בחירת תחנה לפעולה</th>
+            <th>פעולה</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+  </div>
+
+<script>
+/* ====== Configuration: API base URL ====== */
+const API_BASE = "http://127.0.0.1:3000";
+
+/* ====== Current logged-in user's role (default employee) ====== */
+let currentUserRole = 'employee';
+
+/**
+ * Load current user's role from backend.
+ * Falls back to 'employee' if request fails or role not present.
+ */
+async function loadRole() {
+  try {
+    const r = await fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' });
+    const d = await r.json();
+    currentUserRole = d.role || 'employee';
+  } catch {
+    currentUserRole = 'employee';
+  }
+}
+
+/* ====== Human-readable labels for station codes ====== */
+const displayStations = {
+  "cafeteria_dairy": "קפטריה חלבית",
+  "cafeteria_meat": "קפטריה בשרית",
+  "snack_shop": "חנות חטיפים",
+  "coffee_bar": "בר קפה",
+  "service_bar": "בר שירות"
+};
+
+/* Cache for fetched products; UI filter flag */
+let productsCache = [];
+let showOnlyOutOfStock = false;
+
+/* Edit state and a map from a representative product id -> grouped record */
+let editState = { ids: [], firstId: null, selectedStationId: null, stationMap: null, productName: '' };
+let idToGroup = new Map(); // refreshed on each renderTable call
+
+/* ====== Menu data grouped by station/category (for add product modal) ====== */
+let menuDataByStation = null;
+
+/**
+ * Load full menu data (across stations), then group by station and category.
+ * Cached in-memory to avoid repeated network calls.
+ */
+async function loadMenuDataForAdmin() {
+  if (menuDataByStation) return menuDataByStation;
+  try {
+    const res = await fetch(`${API_BASE}/api/menu`);
+    const items = await res.json();
+    const grouped = {};
+    items.forEach(it => {
+      if (!grouped[it.station]) grouped[it.station] = {};
+      if (!grouped[it.station][it.category]) grouped[it.station][it.category] = [];
+      grouped[it.station][it.category].push(it);
+    });
+    menuDataByStation = grouped;
+    return grouped;
+  } catch (e) {
+    console.error('טעינת /api/menu נכשלה:', e);
+    menuDataByStation = {};
+    return {};
+  }
+}
+
+/* ====== Fetch all products for the table ====== */
+async function fetchProducts() {
+  try {
+    const response = await fetch(`${API_BASE}/api/products/all`, {
+      credentials: 'include'
+    });
+    if (!response.ok) {
+      productsCache = [];
+      return renderTable([]);
+    }
+    const products = await response.json();
+    productsCache = Array.isArray(products) ? products : [];
+    renderTable(productsCache);
+  } catch (err) {
+    console.error('fetchProducts error:', err);
+    productsCache = [];
+    renderTable([]);
+  }
+}
+
+/**
+ * Render the products table.
+ * Groups products by name to show a single row with per-station actions.
+ */
+function renderTable(products) {
+  try {
+    // Defensive: ensure 'products' is an array
+    if (!Array.isArray(products)) products = [];
+
+    const tableBody = document.querySelector("#product-table tbody");
+    tableBody.innerHTML = "";
+
+    // Group products by name so each row represents a "product group"
+    const grouped = {};
+    products.forEach(p => {
+      if (!grouped[p.name]) {
+        grouped[p.name] = {
+          name: p.name,
+          price: p.price,
+          image: p.image,
+          stations: [],
+          available: [],
+          ids: [],
+          stationMap: {}
+        };
+      }
+      grouped[p.name].stations.push(p.station);
+      grouped[p.name].available.push(p.available);
+      grouped[p.name].ids.push(p._id);
+      grouped[p.name].stationMap[p.station] = p._id;
+    });
+
+    // Reset map from representative id -> group (used by edit modal)
+    idToGroup = new Map();
+
+    // Create a row per product group
+    Object.values(grouped).forEach(product => {
+      // If "show only out-of-stock" is toggled, skip groups fully in-stock
+      const shouldShow = showOnlyOutOfStock ? product.available.includes(false) : true;
+      if (!shouldShow) return;
+
+      const row = document.createElement("tr");
+
+      // The select element id uses the first doc id as a unique key
+      const selectId = `station-select-${product.ids[0]}`;
+      const allAvailable = product.available.every(a => a);
+      const savedStation = localStorage.getItem(`station-${product.name}`) || "all";
+
+      // Map the first id to the group so the edit handler can lookup data
+      idToGroup.set(product.ids[0], product);
+
+      // For edit handler
+      row.setAttribute('data-select-id', selectId);
+      row.setAttribute('data-id', product.ids[0]);
+
+      // Show edit button only for admin users
+      const editBtnHtml = (currentUserRole === 'admin')
+        ? `<button type="button" class="btn-edit" data-id="${product.ids[0]}">עריכה</button>`
+        : '';
+
+      // Build row cells (image, name, price, status, station action, action buttons)
+      row.innerHTML = `
+        <td class="img-cell"><img src="${API_BASE}/${product.image}" width="60" alt="${product.name}"></td>
+        <td class="name-cell">${product.name}</td>
+        <td class="price-cell">₪${product.price}</td>
+        <td class="${allAvailable ? '' : 'out-of-stock'}">
+          ${allAvailable ? "זמין בכל התחנות" : "חלק מהתחנות אזלו"}
+        </td>
+        <td>
+          <select id="${selectId}" class="station-action" data-name="${product.name}" onchange="saveSelectedStation('${product.name}', '${selectId}')">
+            <option value="all">כל התחנות</option>
+            ${product.stations.map(s => {
+              const selected = savedStation === s ? 'selected' : '';
+              return `<option value="${s}" data-id="${product.stationMap[s]}" ${selected}>${displayStations[s]}</option>`;
+            }).join("")}
+          </select>
+        </td>
+        <td>
+          <div class="actions">
+            ${
+              allAvailable
+                ? `<button class="btn-available" onclick="updateAvailability('${product.name}', false, '${selectId}')">סמן כלא זמין</button>`
+                : `<button class="btn-unavailable" onclick="updateAvailability('${product.name}', true, '${selectId}')">החזר לזמינות</button>`
+            }
+            ${editBtnHtml}
+          </div>
+        </td>
+      `;
+
+      tableBody.appendChild(row);
+    });
+  } catch (e) {
+    console.error('[PM] renderTable error:', e);
+  }
+}
+
+/**
+ * Persist selected station per product group in localStorage.
+ * Used to remember the last selected station in the dropdown.
+ */
+function saveSelectedStation(name, selectId) {
+  const select = document.getElementById(selectId);
+  const station = select.value;
+  localStorage.setItem(`station-${name}`, station);
+}
+
+/**
+ * Toggle availability (available/unavailable) for a product.
+ * If station="all", uses the representative id; otherwise uses station-specific id.
+ */
+async function updateAvailability(name, available, selectId) {
+  const select = document.getElementById(selectId);
+  const station = select.value;
+
+  let id;
+  if (station === "all") {
+    // When applying to all, use the hidden "first id" from selectId
+    id = selectId.replace("station-select-", "");
+  } else {
+    // Station-specific update: take the id from the selected option's data-id
+    const selectedOption = select.querySelector(`option[value="${station}"]`);
+    id = selectedOption?.getAttribute("data-id");
+  }
+
+  if (!id) {
+    alert("❌ חסר מזהה מוצר לעדכון");
+    return;
+  }
+
+  await fetch(`${API_BASE}/api/products/updateAvailability`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, name, available, station }),
+    credentials: 'include'
+  });
+
+  // Reload table to reflect changes
+  fetchProducts();
+}
+
+/**
+ * Client-side search filter by product name (2nd column).
+ */
+function filterTable() {
+  const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+  const rows = document.querySelectorAll("#product-table tbody tr");
+  rows.forEach(row => {
+    const name = row.children[1].textContent.toLowerCase();
+    row.style.display = name.includes(searchTerm) ? "" : "none";
+  });
+}
+
+/**
+ * Toggle "show only out-of-stock" filter and re-render.
+ */
+function toggleStockFilter() {
+  showOnlyOutOfStock = !showOnlyOutOfStock;
+  renderTable(productsCache);
+}
+
+/* ====== Stations -> Categories population (for "Add product" modal) ====== */
+
+/**
+ * Populate the station <select> with all stations from displayStations.
+ */
+function populateStationsSelect() {
+  const stationSelect = document.getElementById('stationSelect');
+  if (!stationSelect) return;
+  stationSelect.innerHTML = `<option value="" disabled selected>בחר תחנה</option>`;
+  Object.entries(displayStations).forEach(([key, label]) => {
+    const opt = document.createElement('option');
+    opt.value = key; opt.textContent = label;
+    stationSelect.appendChild(opt);
+  });
+}
+
+/**
+ * Populate categories based on selected station.
+ * If "__new__" is chosen, show an input field for new category name.
+ */
+async function populateCategoriesByStation(stationKey) {
+  const categorySelect = document.getElementById('categorySelect');
+  const newCatInput    = document.getElementById('newCategoryInput');
+  if (!categorySelect) return;
+
+  // Enable/disable category select depending on station presence
+  categorySelect.disabled = !stationKey;
+  categorySelect.innerHTML = `<option value="" disabled selected>בחר קטגוריה</option>`;
+
+  if (!stationKey) {
+    if (newCatInput) { newCatInput.classList.add('hidden'); newCatInput.value=''; }
+    return;
+  }
+
+  // Load cached or fetch menu data once
+  const data = await loadMenuDataForAdmin();
+  const stationObj = data[stationKey];
+  if (!stationObj) {
+    if (newCatInput) { newCatInput.classList.add('hidden'); newCatInput.value=''; }
+    return;
+  }
+
+  // Populate category options
+  const categories = Object.keys(stationObj);
+  categories.forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat; opt.textContent = cat;
+    categorySelect.appendChild(opt);
+  });
+
+  // Allow adding a new category
+  const addOpt = document.createElement('option');
+  addOpt.value = '__new__'; addOpt.textContent = '➕ הוסף קטגוריה חדשה…';
+  categorySelect.appendChild(addOpt);
+
+  // Hide the "new category" input by default
+  if (newCatInput) { newCatInput.classList.add('hidden'); newCatInput.value=''; }
+}
+
+/**
+ * Open "Add product" modal; reset fields; load stations/categories.
+ */
+async function openModal() {
+  document.getElementById("addProductModal").style.display = "block";
+
+  // Ensure menu data is ready for station/category population
+  await loadMenuDataForAdmin();
+  populateStationsSelect();
+  populateCategoriesByStation(null);
+
+  // Reset form fields and preview
+  document.getElementById('productName').value = '';
+  document.getElementById('productPrice').value = '';
+  const img = document.getElementById('productImage');
+  if (img) img.value = '';
+  const prev = document.getElementById('imagePreviewName');
+  if (prev) prev.textContent = 'לא נבחר קובץ';
+}
+
+/** Close "Add product" modal */
+function closeModal() { document.getElementById("addProductModal").style.display = "none"; }
+
+/* Wire up close events for Add Product modal */
+document.querySelector(".close-modal").onclick = closeModal;
+window.onclick = function (event) {
+  const modal = document.getElementById("addProductModal");
+  if (event.target === modal) closeModal();
+};
+
+/* Handle station/category select behavior within Add Product modal */
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'stationSelect') populateCategoriesByStation(e.target.value);
+
+  if (e.target && e.target.id === 'categorySelect') {
+    const newCatInput = document.getElementById('newCategoryInput');
+    if (!newCatInput) return;
+    if (e.target.value === '__new__') {
+      newCatInput.classList.remove('hidden');
+      newCatInput.focus();
+    } else {
+      newCatInput.classList.add('hidden');
+      newCatInput.value = '';
+    }
+  }
+});
+
+/* Show chosen file name beside the file input (Add Product) */
+const imgInput = document.getElementById("productImage");
+if (imgInput) {
+  imgInput.addEventListener("change", function () {
+    const fileName = this.files?.[0]?.name || 'לא נבחר קובץ';
+    const span = document.getElementById("imagePreviewName");
+    if (span) span.textContent = fileName;
+  });
+}
+
+/* ---------- Submit a NEW product (multipart/form-data) ---------- */
+async function submitProduct() {
+  const name = document.getElementById("productName").value.trim();
+  const price = document.getElementById("productPrice").value.trim();
+  const stationKey = document.getElementById("stationSelect").value;
+  const categorySel = document.getElementById("categorySelect").value;
+  const newCategory = (document.getElementById("newCategoryInput").value || '').trim();
+  const imageFile = document.getElementById("productImage").files[0];
+
+  // Derive final category value (existing or newly entered)
+  const category = (categorySel === '__new__') ? newCategory : categorySel;
+
+  // Basic client-side validation
+  if (!name || !price || !stationKey || !category || !imageFile) {
+    alert("אנא מלא/י שם, מחיר, תחנה, קטגוריה ותמונה.");
+    return;
+  }
+
+  // Build multipart form data (including image)
+  const formData = new FormData();
+  formData.append("name", name);
+  formData.append("price", price);
+  formData.append("category", category);
+  formData.append("stations", JSON.stringify([stationKey]));
+  formData.append("image", imageFile);
+
+  try {
+    const response = await fetch(`${API_BASE}/api/products/add`, {
+      method: "POST",
+      body: formData,
+      credentials: 'include',
+      mode: "cors"
+    });
+
+    const payload = await response.json();
+
+    if (!response.ok) {
+      alert(`❌ שגיאה מהשרת: ${payload.message || 'לא ידועה'}`);
+      return;
+    }
+
+    // Build success message and mention any skipped stations
+    let msg = payload.message || "🎉 המוצר נוסף בהצלחה!";
+    if (payload?.skipped?.length) {
+      msg += `\n⚠️ התחנות שלא נוספו (כבר קיים): ${payload.skipped.join(", ")}`;
+    }
+
+    alert(msg);
+    closeModal();
+    await fetchProducts();
+
+  } catch (err) {
+    console.error("❌ submitProduct failed:", err);
+    alert("אירעה שגיאה כללית בתקשורת עם השרת.");
+  }
+}
+
+/* ====== Page wiring: role check, hide add button for non-admin, load products ====== */
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadRole();
+
+  // Hide "Add product" button if user is not admin
+  if (currentUserRole !== 'admin') {
+    document.querySelector('.add-btn')?.remove();
+  }
+
+  // Initial load of products table
+  fetchProducts().catch(console.error);
+});
+
+/* ====== EDIT modal: open with row data, guard by role ====== */
+document.addEventListener('click', (e) => {
+  if (!e.target.classList.contains('btn-edit')) return;
+
+  // Only admins can edit products
+  if (currentUserRole !== 'admin') {
+    alert('אין לך הרשאה לערוך.');
+    return;
+  }
+
+  try {
+    // Locate row and find its representative id
+    const row = e.target.closest('tr');
+    const firstId = row.getAttribute('data-id');
+    const group = idToGroup.get(firstId);
+    if (!group) return;
+
+    // Populate input fields from the product group
+    document.getElementById('edit-name').value  = group.name || '';
+    document.getElementById('edit-price').value = group.price || 0;
+    document.getElementById('edit-image').value = '';
+
+    // Determine which station was selected in the dropdown (for delete-preselect)
+    const selectId = row.getAttribute('data-select-id');
+    const selectEl = document.getElementById(selectId);
+
+    // Build the delete-station-select options: "all" + stations where product exists
+    const delSel = document.getElementById('delete-station-select');
+    if (delSel) {
+      delSel.innerHTML = '';
+
+      // "All stations" option
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = 'כל התחנות';
+      delSel.appendChild(allOpt);
+
+      // Station-specific options taken from the grouped data
+      (group.stations || []).forEach(stKey => {
+        const op = document.createElement('option');
+        op.value = stKey;
+        op.textContent = displayStations[stKey] || stKey;
+        delSel.appendChild(op);
+      });
+
+      // Preselect station: if row dropdown had a specific station, use it; else "all"
+      const preselectCode =
+        (selectEl && selectEl.value !== 'all') ? selectEl.value : 'all';
+      delSel.value = preselectCode;
+    }
+
+    // Update global edit state for later save/delete operations
+    editState = {
+      ids: group.ids,
+      firstId,
+      selectedStationId: null,
+      stationMap: group.stationMap,
+      productName: group.name
+    };
+
+    // Show edit modal
+    document.getElementById('edit-modal').style.display = 'block';
+  } catch (err) {
+    console.error('❌ פתיחת מודל עריכה נכשלה:', err);
+  }
+});
+
+/* ====== EDIT modal: close handlers ====== */
+document.getElementById('edit-cancel').addEventListener('click', () => {
+  document.getElementById('edit-modal').style.display = 'none';
+});
+document.getElementById('edit-close').addEventListener('click', () => {
+  document.getElementById('edit-modal').style.display = 'none';
+});
+window.addEventListener('click', (ev) => {
+  const modal = document.getElementById('edit-modal');
+  if (ev.target === modal) modal.style.display = 'none';
+});
+
+/* ====== Save edited fields across all stations (bulk update) ====== */
+document.getElementById('edit-save').addEventListener('click', async () => {
+  if (!editState || !editState.firstId) return;
+
+  const name  = document.getElementById('edit-name').value.trim();
+  const price = Number(document.getElementById('edit-price').value);
+  const img   = document.getElementById('edit-image').files[0] || null;
+
+  // Minimal validation for required fields
+  if (!name || isNaN(price)) { alert('אנא מלאי שם ומחיר תקינים'); return; }
+
+  // Update all documents belonging to this product group
+  const idsToUpdate = editState.ids;
+
+  // Build PUT requests (multipart if image provided)
+  const tasks = idsToUpdate.map(async (id) => {
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('price', String(price));
+    if (img) fd.append('image', img);
+
+    const res = await fetch(`${API_BASE}/api/products/${id}`, {
+      method: 'PUT',
+      body: fd,
+      credentials: 'include'
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(()=>'');
+      throw new Error(`עדכון נכשל (${res.status}): ${txt}`);
+    }
+    return res.json();
+  });
+
+  try {
+    await Promise.all(tasks);
+    alert('🎉 השינויים נשמרו בהצלחה בכל התחנות.');
+    document.getElementById('edit-modal').style.display = 'none';
+    await fetchProducts();
+  } catch (err) {
+    console.error('❌ שגיאה בעדכון:', err);
+    alert('השמירה נכשלה. בדקי את הקונסול.');
+  }
+});
+
+/* ====== Delete product either from specific station or from all stations ====== */
+document.getElementById('delete-product').addEventListener('click', async () => {
+  if (!editState || !editState.stationMap) return;
+
+  const delSel = document.getElementById('delete-station-select');
+  const stationCode = delSel?.value || 'all';
+
+  // Decide which IDs to delete (single station or all)
+  let idsToDelete = [];
+  let targetLabel = '';
+
+  if (stationCode === 'all') {
+    idsToDelete = editState.ids.slice(); // Clone array of all station docs
+    targetLabel = 'בכל התחנות';
+  } else {
+    const docId = editState.stationMap[stationCode];
+    if (!docId) { alert('לא נמצא מזהה למסמך בתחנה הנבחרת.'); return; }
+    idsToDelete = [docId];
+    targetLabel = `מתחנת "${displayStations[stationCode] || stationCode}"`;
+  }
+
+  const ok = confirm(`למחוק לצמיתות את "${editState.productName}" ${targetLabel}? הפעולה בלתי הפיכה.`);
+  if (!ok) return;
+
+  try {
+    // Execute all DELETE requests in parallel
+    await Promise.all(
+      idsToDelete.map(id =>
+        fetch(`${API_BASE}/api/products/${id}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        }).then(res => {
+          if (!res.ok) return res.text().then(t => { throw new Error(t || res.status); });
+        })
+      )
+    );
+
+    alert(`🗑️ המוצר נמחק בהצלחה ${targetLabel}.`);
+    document.getElementById('edit-modal').style.display = 'none';
+    await fetchProducts();
+  } catch (err) {
+    console.error('❌ שגיאה במחיקה:', err);
+    alert('המחיקה נכשלה. בדקי את הקונסול.');
+  }
+});
+</script>
+
+<!-- Load sidebar/navbar (dynamically injects nav into #navbar-placeholder) -->
+<script src="loadNavbar.js"></script>
+</body>
+</html>

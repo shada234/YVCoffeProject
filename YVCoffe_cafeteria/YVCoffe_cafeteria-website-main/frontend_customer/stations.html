@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תחנות האוכל</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Page stylesheet loaded. No inline CSS here; styles are in style.css -->
+</head>
+
+<body class="stationsBody">
+    <!-- Dynamic navbar placeholder. script.js is expected to inject the navbar HTML here -->
+    <div id="navbar-container"></div>
+
+    <!-- Page header: friendly headline shown above the stations grid -->
+    <div class="stationsHeader">
+        <h2 >🤗 הקפיטריות שלנו מחכות לך – בוא לבחור מה מתחשק לך היום </h2>
+    </div>
+
+    <!-- Wrapper for all station rows -->
+    <div class="stationsWrapper">
+
+        <!-- Top row with 3 stations -->
+        <div class="stationsRow">
+            <!-- Station card: Coffee Bar -->
+            <div class="stationItem" onclick="redirectTo('coffee_bar')">
+                <!-- Station image -->
+                <img src="בר_קפה.png" class="stationImage">
+                <!-- Station title -->
+                <h2 class="stationTitle">בר קפה</h2>
+                <!-- Station location text -->
+                <p class="stationLocation">בניין 4, קומה 1-, סמוך לספרייה</p>
+                <!-- Opening hours text -->
+                <p class="stationHours">🕗שעות פתיחה: 8:00 -14:00</p>
+            </div>
+
+            <!-- Station card: Dairy Cafeteria -->
+            <div class="stationItem" onclick="redirectTo('cafeteria_dairy')">
+                <img src="קפטריה_חלבית.png" class="stationImage">
+                <h2 class="stationTitle">קפטריה חלבית</h2>
+                <p class="stationLocation">בניין 4, קומה 1-</p>
+                <p class="stationHours">🕗שעות פתיחה: 8:00 -17:00</p>
+            </div>
+
+            <!-- Station card: Snack Shop -->
+            <div class="stationItem" onclick="redirectTo('snack_shop')">
+                <img src="חנות_חטיפים.png" class="stationImage">
+                <h2 class="stationTitle">חנות חטיפים</h2>
+                <p class="stationLocation">בניין 4, קומה 1-</p>
+                <p class="stationHours">🕗שעות פתיחה: 8:00 -14:00</p>
+            </div>
+        </div>
+    
+        <!-- Bottom row with 2 stations (centered) -->
+        <div class="stationsRow center">
+            <!-- Station card: Service Bar -->
+            <div class="stationItem" onclick="redirectTo('service_bar')">
+                <img src="בר_שירות.png" class="stationImage">
+                <h2 class="stationTitle">בר שירות</h2>
+                <p class="stationLocation">בניין 1, קומה 0</p>
+                <p class="stationHours">🕗שעות פתיחה: 8:00 -17:00</p>
+            </div>
+
+            <!-- Station card: Meat Cafeteria -->
+            <div class="stationItem" onclick="redirectTo('cafeteria_meat')">
+                <img src="קפטריה_בשרית.png" class="stationImage">
+                <h2 class="stationTitle">קפטריה בשרית</h2>
+                <p class="stationLocation">בניין 6, קומה 0</p>
+                <p class="stationHours">🕗שעות פתיחה: 8:00 -14:00</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    // redirectTo(stationKey)
+    // Purpose:
+    // - Persist the selected station in localStorage (both a stable key and a Hebrew display name)
+    // - Redirect the user to menu.html with a query parameter (?station=<key>) so the menu page knows which station to load
+    function redirectTo(stationKey) {
+      // Mapping between internal keys (used in URLs and logic) and Hebrew display names (used for UI)
+      const stationNames = {
+        coffee_bar: "בר קפה",
+        service_bar: "בר שירות",
+        cafeteria_meat: "קפטריה בשרית",
+        cafeteria_dairy: "קפטריה חלבית",
+        snack_shop: "חנות חטיפים"
+      };
+
+      // Resolve display name by key
+      const displayName = stationNames[stationKey];
+
+      // Guard: if the key is unknown, show a simple alert and stop
+      if (!displayName) {
+        alert("⚠️ תחנה לא מוכרת");
+        return;
+      }
+
+      // Persist selection for later pages
+      localStorage.setItem("selectedStationKey", stationKey);
+      localStorage.setItem("selectedStation", displayName);
+
+      // Navigate to the menu page with the selected station as a query parameter
+      window.location.href = `menu.html?station=${stationKey}`;
+    }
+    </script>
+
+    <div id="footer-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <title>תנאי שימוש - YVCoffe</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    main {
+      flex: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 20px;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      line-height: 1.8;
+      color: #333;
+      text-align: right;
+    }
+
+    h1 {
+      color: #a9745b;
+      margin-bottom: 30px;
+    }
+
+    h2 {
+      font-size: 1.2em;
+      margin-top: 30px;
+      color: #5a4035;
+    }
+
+    ul {
+      padding-right: 20px;
+    }
+
+    a {
+      color: #7b4c94;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <div id="navbar-container"></div>
+
+    <main>
+      <h1>תנאי שימוש</h1>
+
+      <p>ברוכים הבאים לאתר ההזמנות של YVCoffee – הקפיטריה האקדמית של המכללה.</p>
+      <p>השימוש באתר כפוף לתנאים המפורטים להלן ומהווה הסכמה מצד המשתמש/ת לתנאים אלו. אם אינך מסכים/מה – אין להשתמש באתר.</p>
+
+      <h2>1. ביצוע הזמנות</h2>
+      <ul>
+<li>השירות זמין לכל מי שנמצא בקמפוס המכללה – לרבות סטודנטים מהמוסד או ממוסדות אחרים, מרצים, עובדים ואורחים המשתמשים במתקני המקום.</li>
+        <li>הזמנות דורשות פתיחת חשבון באתר עם כתובת מייל תקינה.</li>
+        <li>הזמנות מועברות לקפיטריה עם השלמת התשלום בלבד.</li>
+        <li>אין התחייבות שכל המוצרים יהיו זמינים בכל עת.</li>
+      </ul>
+
+      <h2>2. תשלום</h2>
+      <ul>
+        <li>התשלום מתבצע מראש בלבד באמצעות כרטיס אשראי (Visa, MasterCard, American Express) או אמצעי תשלום דיגיטלי.</li>
+        <li>YVCoffee רשאית לדחות או לבטל הזמנה במקרים חריגים.</li>
+      </ul>
+
+      <h2>3. שימוש בתוכן</h2>
+      <ul>
+        <li>אין להעתיק, לשכפל או להשתמש בתכני האתר (טקסטים, תמונות, עיצובים) ללא רשות בכתב.</li>
+        <li>זכויות היוצרים שייכות ל־YVCoffee ולצוות הפיתוח שלה.</li>
+      </ul>
+
+      <h2>4. פרטיות ואבטחה</h2>
+      <ul>
+        <li>המידע נשמר באופן מוצפן ונגיש רק לצוות מורשה.</li>
+        <li>פרטים אישיים משמשים לתפעול ההזמנות בלבד. ראה <a href="privacy.html">מדיניות פרטיות</a>.</li>
+      </ul>
+
+    <h2>5. אחריות</h2>
+<ul>
+  <li>השירות והמוצרים ניתנים באיכות גבוהה ונעשה מאמץ להבטיח את תקינותם. אם התגלתה בעיה או תקלה במוצר – נשמח לבדוק ולטפל בהתאם.</li>
+  <li>במקרה של אי־שביעות רצון, ניתן לפנות אלינו דרך עמוד <a href="contactUs.html">צור קשר</a> ואנו נבחן כל פנייה לגופה.</li>
+</ul>
+
+
+      <h2>6. שינויים בשירות</h2>
+      <ul>
+        <li>YVCoffee שומרת לעצמה את הזכות לשנות, לעדכן או להפסיק את השירות בכל עת.</li>
+        <li>תנאים אלו עשויים להשתנות ללא הודעה מוקדמת.</li>
+      </ul>
+
+      <h2>7. יצירת קשר</h2>
+      <p>לשאלות או הערות ניתן לפנות דרך עמוד <a href="contactUs.html">צור קשר</a>.</p>
+
+      <p style="margin-top: 40px; color: #777;">עודכן לאחרונה: 03.06.2025</p>
+    </main>
+
+    <div id="footer-container"></div>
+  </div>
+
+  <script>
+    fetch('navbar.html')
+      .then(res => res.text())
+      .then(data => document.getElementById("navbar-container").innerHTML = data);
+
+    fetch('footer.html')
+      .then(res => res.text())
+      .then(data => document.getElementById("footer-container").innerHTML = data);
+  </script>
+</body>
+</html>

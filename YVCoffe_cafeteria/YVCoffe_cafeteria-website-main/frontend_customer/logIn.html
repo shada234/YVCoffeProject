@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up/ Log in</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    
+</head>
+
+
+ <!-- CSS for TERMS -->
+
+<style>
+.terms-row {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 20px;
+  direction: rtl;
+  margin-left: 80px; /* מקטין את הרווח בין ה־checkbox לטקסט */
+
+
+}
+
+.terms-row input[type="checkbox"] {
+  transform: scale(1.7);
+  accent-color: #a86c57;
+  cursor: pointer;
+}
+
+.terms-row label {
+  font-size: 14px;
+  color: #5a4035;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.terms-row a {
+  font-weight: bold;
+  color: #5a4035;
+  text-decoration: none;
+}
+
+.terms-row a:hover {
+  text-decoration: underline;
+}
+
+
+</style>
+
+
+
+<body class="logIn">
+    <!-- Load dynamic NAVBAR from external HTML -->
+
+    <div id="navbar-container"></div>
+
+  <!-- Wrapper: two columns layout -->
+    <div class="wrapper">
+         <!-- Left side: looping background video -->
+        <div class="video-container">
+            <video autoplay muted loop playsinline width="300">
+                <source src="pizza2.mp4" type="video/mp4">
+              </video>
+              
+                    </div> 
+
+        <!-- Right side: login/signup form -->
+        <div class="content-container">
+            <div class="container">
+                
+                <h2>🍕? רעבים</h2>
+                <p class="description">(: התחברות או הרשמה בקלות ובמהירות</p>
+
+                <input type="email" id="email" placeholder="הכניסו כתובת מייל (חובה)" required>
+
+                <button class="main-btn" onclick="checkEmail()">הרשמה / התחברות</button>
+
+                <div class="divider">או</div>
+
+                <button class="google-login-btn">
+                    <a href="http://localhost:3000/api/auth/google" class="google-login-btn">
+                        <span class="login-text">Google כניסה באמצעות </span>
+                        <img src="google.png" alt="Google Logo" class="google-icon">
+                    </a>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+<!--  Modal: Registration for new users -->
+ 
+<div id="modal-register" class="modal">
+    <div class="modal-content">
+        <h2>🍽️ הצטרפו אלינו</h2>
+        <p class="description">הרשמה קלה ומהירה</p>
+
+         <!-- Registration input fields -->
+        <input type="tel" id="phone" placeholder="מספר טלפון (חובה)">
+        <input type="text" id="firstName" placeholder="שם פרטי (חובה)">
+        <input type="text" id="lastName" placeholder="שם משפחה (חובה)">
+        <input type="password" id="password" placeholder="בחר סיסמה (חובה)">
+  
+
+
+     <!-- Terms of use agreement -->
+<div class="terms-row">
+      <label for="agree-checkbox">
+    אני מסכימ/ה ל־<a href="terms.html">תנאי השימוש</a> ול־<a href="privacy.html">מדיניות הפרטיות</a>
+  </label>
+  <input type="checkbox" id="agree-checkbox" required>
+
+</div>
+
+ <!-- Confirm registration button -->
+
+        <button class="main-btn" onclick="submitRegistration()">אשר והמשך</button>
+
+<!-- Cancel button -->
+
+        <button class="close-btn" onclick="closeModal('modal-register')">ביטול</button>
+    </div>
+</div>
+
+  <!--  Modal: Enter password for existing users -->
+<div id="modal-login" class="modal">
+    <div class="modal-content">
+        <h2>🔐 הכנס סיסמה</h2>
+        <p class="description">אנא הכנס את הסיסמה שלך כדי להמשיך</p>
+        <input type="password" id="loginPassword" placeholder="סיסמה">
+        <button class="main-btn" onclick="loginUser()">כניסה</button>
+        <button class="close-btn" onclick="closeModal('modal-login')">ביטול</button>
+
+  <!-- Forgot password link -->
+
+<p style="text-align: center; margin-top: 10px;">
+  <a href="#" onclick="showForgotPasswordModal()" style="color: #444;">? שכחת הסיסמה </a>
+</p>
+
+    </div>
+</div>
+
+  <!-- Modal: Forgot password -->
+<div id="modal-forgot" class="modal">
+  <div class="modal-content">
+    <h2>🔑 שחזור סיסמה</h2>
+    <p class="description">נא להזין את כתובת האימייל שלך ונדאג לשחזר את הסיסמה</p>
+
+
+      <!-- Email input for password reset -->
+
+    <input type="email" id="forgotEmail" placeholder="כתובת מייל" />
+
+    <!-- Send reset link -->
+
+    <button onclick="sendResetLink()">שלח קישור לאיפוס סיסמה</button>
+
+
+ <!-- Cancel button -->
+
+    <button class="close-btn" onclick="closeModal('modal-forgot')">ביטול</button>
+  </div>
+</div>
+
+    <div id="footer-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

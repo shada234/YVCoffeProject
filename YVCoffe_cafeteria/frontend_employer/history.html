@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>היסטוריית הזמנות</title>
+
+  <style>
+    /* ===== Basic page layout and look & feel ===== */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      background-color: #f5f6fa;
+    }
+    .admin-dashboard {
+      display: flex;
+      min-height: 100vh;
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .logo-img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .dashboard-content {
+      flex: 1;
+      padding: 30px;
+    }
+
+    /* Card container for the table */
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    /* ===== Orders table styling ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      cursor: pointer; /* each row opens details modal */
+    }
+    thead {
+      background-color: #e7d2d2;
+    }
+    thead th {
+      padding: 12px;
+      color: #333;
+      font-weight: bold;
+    }
+    tbody tr {
+      border-bottom: 1px solid #eee;
+      transition: background-color 0.2s ease;
+    }
+    tbody tr:hover {
+      background-color: #f0f0f0;
+    }
+    tbody td {
+      padding: 10px;
+      color: #444;
+      font-size: 15px;
+    }
+
+    /* ===== Modal for order details ===== */
+    #orderDetailsModal {
+      display: none;             /* hidden until a row is clicked */
+      position: fixed;
+      top: 10%;
+      left: 20%;
+      right: 20%;
+      background: #fff;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      border-radius: 12px;
+      z-index: 1000;
+      direction: rtl;
+      font-family: Arial;
+    }
+    #closeModal {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background-color: pink;
+      border: none;
+      font-size: 18px;
+      font-weight: bold;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    /* ===== Search input styling ===== */
+    #searchInput {
+      display: block;
+      width: 60%;
+      max-width: 400px;
+      margin: 0 auto 30px;
+      padding: 12px 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+      text-align: right;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      transition: 0.3s;
+    }
+    #searchInput:focus {
+      border-color: #e86363;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(232, 99, 99, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-dashboard">
+    <!-- Sidebar / navbar will be injected here by loadNavbar.js -->
+    <aside id="navbar-placeholder"></aside>
+
+    <main class="dashboard-content">
+      <div class="card">
+        <h2>היסטורית הזמנות</h2>
+
+        <!-- Client-side search: by order number or full name -->
+        <input type="text" id="searchInput" placeholder="חפש לפי מספר הזמנה או שם לקוח..." />
+
+        <!-- Orders table (filled dynamically) -->
+        <table>
+          <thead>
+            <tr>
+              <th>מספר הזמנה</th>
+              <th>תאריך</th>
+              <th>שעה</th>
+              <th>סכום כולל</th>
+            </tr>
+          </thead>
+          <tbody id="orderTable"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal for showing details of a single order -->
+  <div id="orderDetailsModal">
+    <button id="closeModal">❌ סגור</button>
+    <div id="orderDetailsContent"></div>
+  </div>
+
+  <script>
+    /* ===== In-memory cache for all orders ===== */
+    let allOrders = [];
+
+    // Fetch orders on page load and attach search handler
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        // Load all orders from backend (adjust URL if needed)
+        const res = await fetch("http://localhost:3000/api/orders");
+        const orders = await res.json();
+        allOrders = orders;
+        renderOrderTable(orders);
+      } catch (err) {
+        console.error("שגיאה בטעינת ההיסטוריה", err);
+        alert("שגיאה בטעינת הזמנות");
+      }
+
+      // Live search by orderNumber or fullName
+      document.getElementById("searchInput").addEventListener("input", () => {
+        const term = document.getElementById("searchInput").value.trim().toLowerCase();
+        const filtered = allOrders.filter(order =>
+          (order.orderNumber + "").includes(term) ||
+          (order.fullName || "").toLowerCase().includes(term)
+        );
+        renderOrderTable(filtered);
+      });
+    });
+
+    /**
+     * Render orders into the table body.
+     * Each row is clickable and opens the details modal.
+     */
+    function renderOrderTable(orders) {
+      const tbody = document.getElementById("orderTable");
+      tbody.innerHTML = "";
+
+      for (const order of orders) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${order.orderNumber}</td>
+          <td>${formatDate(order.createdAt)}</td>
+          <td>${order.pickupTime}</td>
+          <td>₪ ${calcTotal(order.items)}</td>
+        `;
+        tr.onclick = () => showOrderDetails(order);
+        tbody.appendChild(tr);
+      }
+    }
+
+    /**
+     * Open the modal and show full order details (items, totals, station, etc.)
+     */
+    function showOrderDetails(order) {
+      // Mapping station codes to human-readable Hebrew labels
+      const stationNames = {
+        cafeteria_dairy: "קפטריה חלבית",
+        service_bar: "בר שירות",
+        coffee_bar: "בר קפה",
+        snack_shop: "חנות חטיפים",
+        cafeteria_meat: "קפטריה בשרית"
+      };
+
+      const modal = document.getElementById("orderDetailsModal");
+      const content = document.getElementById("orderDetailsContent");
+
+      // Build order details HTML
+      content.innerHTML = `
+        <h3>פרטי הזמנה</h3>
+        <p><strong>מספר הזמנה:</strong> ${order.orderNumber}</p>
+        <p><strong>תאריך ההזמנה:</strong> ${formatDate(order.createdAt)}</p>
+        <p><strong>שם:</strong> ${order.fullName}</p>
+        <p><strong>טלפון:</strong> ${order.phone}</p>
+        <p><strong>שעת איסוף:</strong> ${order.pickupTime}</p>
+        <p><strong>סטטוס:</strong> ${order.status}</p>
+        <p><strong>תחנה:</strong> ${stationNames[order.station] || order.station || "לא נבחרה"}</p>
+        <h4>מוצרים:</h4>
+        <ul>
+          ${order.items.map(item =>
+            `<li>${item.name} × ${item.quantity} = ₪${(item.price * item.quantity).toFixed(2)}</li>`
+          ).join("")}
+        </ul>
+        <p><strong>סה״כ לתשלום:</strong> ₪ ${calcTotal(order.items)}</p>
+      `;
+
+      modal.style.display = "block";
+    }
+
+    // Close the modal
+    document.getElementById("closeModal").onclick = () => {
+      document.getElementById("orderDetailsModal").style.display = "none";
+    };
+
+    /**
+     * Calculate the total price for an array of items.
+     * Assumes each item has price and quantity fields.
+     */
+    function calcTotal(items) {
+      return items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2);
+    }
+
+    /**
+     * Format a date string into a he-IL locale date.
+     */
+    function formatDate(dateStr) {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString("he-IL");
+    }
+
+    /* ===== Authorization guard (relies on window.role from loadNavbar.js) ===== */
+
+    // Redirect users who are neither admin nor employee
+    function ensureAuthorized() {
+      if (window.role !== "admin" && window.role !== "employee") {
+        alert("אין לך הרשאה לצפות בדף זה");
+        window.location.href = "login.html";
+      }
+    }
+
+    // If role is already available, check now; otherwise wait for 'role-ready' event
+    if (typeof window.role !== 'undefined' && window.role !== null) {
+      ensureAuthorized();
+    } else {
+      window.addEventListener('role-ready', ensureAuthorized, { once: true });
+    }
+
+  </script>
+
+  <!-- Loads the navbar and sets window.role, then dispatches 'role-ready' -->
+  <script src="loadNavbar.js"></script>
+
+</body>
+</html>

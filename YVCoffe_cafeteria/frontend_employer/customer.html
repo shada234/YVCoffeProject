@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>פניות לקוחות</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* ===== Base page styling (RTL) ===== */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      background-color: #f5f6fa;
+    }
+
+    .admin-dashboard {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Main content area */
+    main {
+      flex: 1;
+      padding: 40px;
+    }
+
+    /* Page header (title + subtitle) */
+    header {
+      background-color: #2c3e50;
+      color: white;
+      padding: 25px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    header h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+    }
+
+    /* Search input container */
+    .search-box {
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      padding: 10px;
+      width: 100%;
+      border: 1px solid #932d2d;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    /* Messages container (cards list) */
+    .container {
+      background-color: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Single message card */
+    .message-card {
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      background-color: #fafafa;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .message-card h3 {
+      margin-top: 0;
+      color: #2c3e50;
+    }
+
+    .message-card p {
+      margin: 5px 0;
+    }
+
+    .message-card a {
+      color: #2980b9;
+      text-decoration: none;
+    }
+
+    .message-card a:hover {
+      text-decoration: underline;
+    }
+
+    /* Delete button on each card */
+    .delete-btn {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .delete-btn:hover {
+      background-color: #c0392b;
+    }
+
+    /* Empty state text */
+    .no-messages {
+      text-align: center;
+      font-size: 18px;
+      padding: 30px;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+ <!-- (kept as in original) -->
+
+  <div class="admin-dashboard">
+    <!-- Sidebar (injected by loadNavbar.js) -->
+    <aside id="navbar-placeholder"></aside>
+
+    <main>
+      <!-- Page header -->
+      <header>
+        <h1>הודעות מלקוחות</h1>
+        <p>כאן תוכל לצפות בכל הפניות שהתקבלו דרך טופס "צור קשר"</p>
+      </header>
+
+      <!-- Client-side search by email -->
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="חפש לפי אימייל..." />
+      </div>
+
+      <!-- Messages list (rendered dynamically) -->
+      <div class="container" id="contactMessages">
+        <p>טוען הודעות...</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* ===== Bootstrapping: fetch and render contact messages ===== */
+
+    // Start initial load
+    fetchContactMessages();
+
+    // Cache of all messages for search filtering
+    let allMessages = [];
+
+    /**
+     * Fetch contact messages from the backend API.
+     * Uses credentials: "include" to send cookies for auth (if required).
+     */
+    async function fetchContactMessages() {
+      try {
+        const res = await fetch("http://127.0.0.1:3000/api/contact", {
+          credentials: "include"   // include cookies/session
+        });
+
+        if (!res.ok) throw new Error("שגיאה בקבלת ההודעות");
+
+        // Normalize and sort by createdAt desc (newest first)
+        allMessages = await res.json();
+        allMessages.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        // Render full list
+        renderMessages(allMessages);
+      } catch (err) {
+        // Show an error in the container on failure
+        document.getElementById("contactMessages").innerHTML =
+          "<p class='no-messages'>אירעה שגיאה בעת טעינת ההודעות.</p>";
+        console.error(err);
+      }
+    }
+
+    /**
+     * Render a list of messages to the container.
+     * Creates a card per message with subject, contact details, message body, and actions.
+     */
+    function renderMessages(messages) {
+      const container = document.getElementById("contactMessages");
+      container.innerHTML = "";
+
+      // Empty state
+      if (messages.length === 0) {
+        container.innerHTML = "<p class='no-messages'>אין הודעות תואמות.</p>";
+        return;
+      }
+
+      // Create a card per message
+      messages.forEach((msg) => {
+        const card = document.createElement("div");
+        card.className = "message-card";
+        card.innerHTML = `
+          <h3>${msg.subject}</h3>
+          <p><strong>שם:</strong> ${msg.name}</p>
+          <p><strong>אימייל:</strong> <a href="mailto:${msg.email}">${msg.email}</a></p>
+          <p><strong>טלפון:</strong> <a href="tel:${msg.phone}">${msg.phone || 'לא סופק'}</a></p>
+          <p><strong>תוכן ההודעה:</strong><br>${msg.message}</p>
+          <p><small>נשלח ב־${new Date(msg.createdAt).toLocaleString('he-IL')}</small></p>
+          <button class="delete-btn" onclick="deleteMessage('${msg._id}')">מחק הודעה</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Live search: filter messages by email as the user types
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const value = e.target.value.trim().toLowerCase();
+      const filtered = allMessages.filter((msg) =>
+        msg.email.toLowerCase().includes(value)
+      );
+      renderMessages(filtered);
+    });
+
+    /**
+     * Delete a single message by id.
+     * Confirms with the user, calls the DELETE endpoint, and updates the UI.
+     * Note: Here DELETE uses a relative URL; align with your API base if needed.
+     */
+    async function deleteMessage(id) {
+      if (!confirm("האם אתה בטוח שברצונך למחוק את ההודעה?")) return;
+      try {
+        const res = await fetch(`/api/contact/${id}`, {
+          method: "DELETE",
+          credentials: "include"   // include cookies/session
+        });
+
+        if (res.ok) {
+          // Remove from local cache and re-render
+          allMessages = allMessages.filter((msg) => msg._id !== id);
+          renderMessages(allMessages);
+        } else {
+          alert("שגיאה במחיקה");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("שגיאה במחיקה");
+      }
+    }
+  </script>
+
+  <!-- Loads the sidebar/navbar and sets window.role -->
+  <script src="loadNavbar.js"></script>
+
+</body>
+</html>

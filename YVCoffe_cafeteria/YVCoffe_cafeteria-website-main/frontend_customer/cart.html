@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛒 עגלת הקניות</title>
+
+    <!-- Global stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="cart-page">
+    <!-- Navbar injected dynamically -->
+    <div id="navbar-container"></div>
+
+    <!-- Page layout: right = cart list, left = summary + pickup + payment logos -->
+    <div class="cartPage-wrapper">
+
+        <!-- LEFT SIDE: pickup time + order summary + payment methods -->
+        <div class="summary-payment-container">
+            <!-- Pickup time selection -->
+            <div class="pickup-time-container">
+                <h3>זמן איסוף</h3>
+                <label class="pickup-option">
+                    <span class="pickup-text">בחירת זמן איסוף :</span>
+                    <div class="time-picker">
+                        <!-- Native time input; value is HH:MM (no date) -->
+                        <input type="time" id="custom-pickup-time">
+                    </div>
+                </label>
+            </div>
+
+            <!-- Order summary panel -->
+            <div class="summary-container">
+                <h2>סיכום הזמנה</h2>
+                <!-- Total price text; updated by script.js/cart logic -->
+                <p id="total-price">סך הכל: 0₪</p>
+                <!-- Checkout button: first ensures pickup + login, then redirects -->
+                <button class="checkout-button" onclick="checkLoginBeforePayment()">💳 המשך לתשלום</button>
+            </div>
+
+            <!-- Payment methods (icons only, no logic here) -->
+            <div class="paymentcontainer">
+                <h3>אמצעי תשלום </h3>
+                <div class="payment-icons">
+                    <img src="visa.png" alt="Visa">
+                    <img src="wallet.png" alt="Wallet">
+                    <img src="mastercard.png" alt="MasterCard">
+                    <img src="American_Express.webp" alt="American Express">
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: cart list -->
+        <div class="cartPage-container">
+            <h1> עגלת הקניות שלך🛒</h1>
+            <!-- Items are rendered dynamically (via script.js helpers) -->
+            <ul id="cartPage-items" class="cart-items-list"></ul>
+        </div>
+    </div>
+
+    <!-- Scroll-to-top helper -->
+    <script>
+        // Smooth scroll to top (used by the floating button below)
+        function scrollToTop() {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    </script>
+
+    <script>
+    /**
+     * checkLoginBeforePayment()
+     * -------------------------------------------------------
+     * 1) Ensures the user selected a pickup time.
+     * 2) Ensures the user is logged in (based on localStorage flag).
+     *    - If not logged in: saves a redirect hint and navigates to login page.
+     * 3) Saves the pickup time for later display (e.g., on payment page).
+     * 4) Redirects to payment page.
+     */
+    function checkLoginBeforePayment() {
+      // 🕒 Require a pickup time before proceeding
+      const pickupTime = document.getElementById("custom-pickup-time").value;
+      if (!pickupTime) {
+        alert("אנא בחרי שעת איסוף לפני מעבר לתשלום.");
+        return;
+      }
+
+      // 🔐 Check login state (set previously by login flow)
+      const isLoggedIn = localStorage.getItem("userLoggedIn");
+      if (isLoggedIn !== "true") {
+        alert("עליך להתחבר לפני מעבר לתשלום.");
+
+        // Hint for post-login redirect (used later after login)
+        localStorage.setItem("redirectAfterLogin", "payment.html");
+
+        // Navigate to login page (ensure the file name matches your actual login file)
+        window.location.href = "logIn.html";
+        return;
+      }
+
+      // 💾 Persist the chosen pickup time (for payment page)
+      localStorage.setItem("pickupTime", pickupTime);
+
+      // ✅ Proceed to payment page
+      window.location.href = "payment.html";
+    }
+    </script>
+
+    <!-- Floating scroll-to-top button -->
+    <div class="floating-buttons">
+        <div class="floating-btn-wrapper" title="חזור למעלה">
+          <button onclick="scrollToTop()" class="floating-btn">⬆</button>
+        </div>
+    </div>
+
+    <!-- Footer injected dynamically -->
+    <div id="footer-container"></div>
+
+    <!-- Global site script: expected to populate cart, update totals, etc. -->
+    <script src="script.js"></script>
+</body>
+</html>

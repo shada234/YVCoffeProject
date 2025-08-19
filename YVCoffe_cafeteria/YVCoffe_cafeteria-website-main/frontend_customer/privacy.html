@@ -1,0 +1,76 @@
+        <!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <title>מדיניות פרטיות - YVCoffe</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    .page-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
+    main {
+      flex: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 20px;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      line-height: 1.7;
+      color: #333;
+    }
+    h1 { color: #a9745b; }
+    a { color: #7b4c94; }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <div id="navbar-container"></div>
+    <main>
+      <h1>מדיניות פרטיות</h1>
+      <p>אנו ב־YVCoffe מכבדים את פרטיות המשתמשים באתר. מדיניות זו מפרטת את סוגי המידע שאנו אוספים, כיצד אנו משתמשים בו, ומהן זכויות המשתמשים לגביו.</p>
+
+      <h2>איסוף מידע</h2>
+      <p>במהלך השימוש באתר אנו עשויים לאסוף את המידע הבא:</p>
+      <ul>
+        <li>כתובת דוא"ל ומספר טלפון לצורכי רישום וביצוע הזמנות.</li>
+        <li>כתובת IP ומידע גיאוגרפי כללי (באמצעות עוגיות).</li>
+        <li>מידע טכני על המכשיר והדפדפן, לצורכי שיפור השירות.</li>
+      </ul>
+
+      <h2>שימוש בעוגיות (Cookies)</h2>
+      <p>האתר עושה שימוש בעוגיות (Cookies) ובשירותי ניתוח צד שלישי (כגון Google Analytics) לצורך:
+
+שיפור חוויית המשתמש באתר
+
+שמירת העדפות והגדרות של המשתמש (כגון התחברות וכו')
+
+הצגת תכנים מותאמים אישית
+
+ניתוח סטטיסטי של דפוסי השימוש באתר
+
+אבטחת מידע וזיהוי פעילות חשודה
+
+שימוש זה מאפשר לנו להבין טוב יותר את צרכי המשתמשים שלנו ולבצע התאמות לשיפור השירות. חלק מהעוגיות חיוניות להפעלת האתר ואינן ניתנות להסרה.
+
+באפשרותך לבחור האם לאשר את השימוש בעוגיות לא חיוניות דרך הודעת הקוקיז, או על ידי שינוי הגדרות הדפדפן שלך.</p>
+
+      <h2>שיתוף מידע עם צדדים שלישיים</h2>
+      <p>YVCoffe משתפת מידע עם גורמים חיצוניים רק במידת הצורך לצורכי תפעול האתר:</p>
+      <ul>
+        <li>חברות סליקה לצורך תשלומים בכרטיסי אשראי (Visa, MasterCard, American Express וכו').</li>
+        <li>Google לצורך התחברות באמצעות חשבון Gmail.</li>
+      </ul>
+
+      <h2>אבטחת מידע</h2>
+      <p>אנו נוקטים באמצעי אבטחה הכוללים הצפנת סיסמאות ואחסון מאובטח של הנתונים במסדי נתונים מוגנים. הגישה למידע מוגבלת לצוות המורשה בלבד.</p>
+
+      <h2>זכויות משתמשים</h2>
+      <p>למשתמשים יש את הזכות לבקש עיון, עדכון או מחיקה של המידע האישי שלהם. פניות בנושא ניתן לשלוח אלינו דרך <a href="contactUs.html">עמוד צור קשר</a>.</p>
+    </main>
+    <div id="footer-container"></div>
+  </div>
+  <script>
+    fetch('navbar.html').then(res => res.text()).then(data => document.getElementById("navbar-container").innerHTML = data);
+    fetch('footer.html').then(res => res.text()).then(data => document.getElementById("footer-container").innerHTML = data);
+  </script>
+</body>
+</html>
