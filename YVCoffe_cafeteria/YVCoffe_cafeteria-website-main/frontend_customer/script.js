@@ -312,14 +312,25 @@ function updateUserNavbar() {
   try {
     const ref = document.referrer; // the page we came from
     const sameOrigin = ref && new URL(ref, location.origin).origin === location.origin;
-    const isAuthPage = ref && /login\.html|signUp\.html/i.test(ref); // avoid bouncing to auth pages
-    if (sameOrigin && !isAuthPage) {
+
+    // Extract path safely
+    const refPath = ref ? new URL(ref, location.origin).pathname : '';
+
+    // Pages we NEVER want to bounce back to
+    const isReset = /\/reset_password\.html$/i.test(refPath) || /from=reset/i.test(ref);
+    const isAuthPage = /\/(login|signUp)\.html$/i.test(refPath);
+
+    if (sameOrigin && !isAuthPage && !isReset) {
       sessionStorage.setItem('next', ref);
+    } else if (isReset) {
+      // אם הגיעו מה־reset — ננקה כדי שלא נחזור לשם לעולם
+      sessionStorage.removeItem('next');
     }
   } catch (e) {
     // ignore parse errors
   }
 })();
+
 
 
 
@@ -488,13 +499,24 @@ if (nextUrl) {
   window.location.href = nextUrl;
 } else {
   // fallback: your existing redirects by role
-  if (data.user.role === "admin") {
-    window.location.href = "../../frontend_employer/emp_home.html";
-  } else if (data.user.role === "employee") {
-    window.location.href = "../../frontend_employer/active_order.html";
+// ✅ Redirect by role (עדיפות לתפקיד; next רק ללקוח)
+if (data.user.role === "admin") {
+  sessionStorage.removeItem('next');
+  window.location.href = "../../frontend_employer/emp_home.html";
+} else if (data.user.role === "employee") {
+  sessionStorage.removeItem('next');
+  window.location.href = "../../frontend_employer/active_order.html";
+} else {
+  // customer בלבד: אפשר לחזור לדף שממנו הגענו
+  const nextUrl = sessionStorage.getItem('next');
+  if (nextUrl) {
+    sessionStorage.removeItem('next');
+    window.location.href = nextUrl;
   } else {
     window.location.href = "home.html";
   }
+}
+
 }
 
 
@@ -503,6 +525,87 @@ if (nextUrl) {
     alert("שגיאה בשרת");
   }
 }
+// Login for an existing user – verifies server response, stores user data, and redirects by role.
+async function loginUser() {
+  // Simple cookie setter for username/userId/role/user (scoped to path=/)
+  function setCookie(name, value, days) {
+    const expires = new Date(Date.now() + days * 864e5).toUTCString();
+    document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/';
+  }
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
+
+  if (!email || !password) {
+    alert("אנא הזן אימייל וסיסמה");
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      credentials: "include", // server sets cookies (SameSite/HttpOnly)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+
+    // Server-side errors (e.g., unverified email or wrong credentials)
+    if (!res.ok) {
+      if (res.status === 401 && data.message.includes("אמת את כתובת")) {
+        alert(data.message);
+        return;
+      }
+      alert(data.message || "שגיאה בהתחברות");
+      return;
+    }
+
+    // Login succeeded
+    alert("התחברת בהצלחה!");
+    localStorage.setItem("userLoggedIn", "true");
+
+    // Persist user info (cookies + localStorage)
+    setCookie("username", data.user.fullName, 7);
+    setCookie("userId", data.user._id, 7);
+    setCookie("role", data.user.role, 7);
+    setCookie("user", JSON.stringify(data.user), 7);
+
+    localStorage.setItem("userId", data.user._id);
+    localStorage.setItem("userEmail", data.user.email);
+    localStorage.setItem("username", data.user.fullName);
+    localStorage.setItem("userPhone", data.user.phone || "");
+    localStorage.setItem("user", JSON.stringify(data.user));
+
+    // === Redirect (ROLE-FIRST) ===
+    // Admin/Employee always go to employer area (ignore any existing `next`)
+    const role = data.user.role;
+    if (role === "admin") {
+      sessionStorage.removeItem('next');
+      window.location.href = "../../frontend_employer/emp_home.html";
+      return;
+    }
+    if (role === "employee") {
+      sessionStorage.removeItem('next');
+      window.location.href = "../../frontend_employer/active_order.html";
+      return;
+    }
+
+    // Customer: may return to the previous customer page if recorded
+    const nextUrl = sessionStorage.getItem('next');
+    if (nextUrl) {
+      sessionStorage.removeItem('next');
+      window.location.href = nextUrl;
+    } else {
+      window.location.href = "home.html";
+    }
+
+  } catch (err) {
+    console.error("שגיאה:", err);
+    alert("שגיאה בשרת");
+  }
+}
+
 
 
 // Show the "Forgot Password" modal instead of the login modal.
@@ -582,13 +685,26 @@ async function sendResetLink() {
     const logoutLink = document.getElementById("logout-link");
     if (logoutLink) {
       logoutLink.addEventListener("click", function () {
-        localStorage.removeItem("userLoggedIn");
-        localStorage.removeItem("userEmail");
-        localStorage.removeItem("username");
+localStorage.removeItem("userLoggedIn");
+  localStorage.removeItem("userEmail");
+  localStorage.removeItem("username");
+  localStorage.removeItem("userId");
+  localStorage.removeItem("user");
+  localStorage.removeItem("userPhone");
+  localStorage.removeItem("role");
 
 
-        alert("התנתקת בהצלחה!");
-        location.reload(); // Reload this page only
+  sessionStorage.removeItem("next");
+
+  // מחיקת קוקיות אם את משתמשת בהן (התאימי לשמות אצלך)
+  document.cookie = "username=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=lax";
+  document.cookie = "userId=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=lax";
+  document.cookie = "role=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=lax";
+  document.cookie = "user=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=lax";
+
+  alert("התנתקת בהצלחה!");
+  // עדיף לנווט למסך ההתחברות (ולא reload) כדי לא להשאיר referrer בעייתי
+  window.location.href = "login.html";
       });
     }
   }
